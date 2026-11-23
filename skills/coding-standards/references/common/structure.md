@@ -61,11 +61,11 @@ model wherever the folders are yours to name.
 
 ## ST-001 — Name by meaning, not by kind
 
-A folder or file name states **what it's about** — the part of the product it serves, or the job it does
-— never **what technical category it belongs to**.
+A folder or file name states **what it's about** — the part of the product it serves, or the capability
+it holds — never **what technical category it belongs to**.
 
 - Bad — named by kind: `controllers/`, `services/`, `models/`, `repositories/`, `utils/`, `helpers/`, `types/`
-- Good — named by meaning: the area of the product, or the job performed (`<verb>-<noun>.<ext>`)
+- Good — named by meaning: the area of the product, or the capability the file holds (`<capability>.<ext>`)
 
 This applies **at whatever level the names are yours to choose**. If the framework hands over a `Services/`
 folder, keep it — but inside it, group by area of the product; don't pile everything flat.
@@ -138,7 +138,7 @@ against reusing a fixed tool.)
 ## ST-005 — No junk-drawer names
 
 A name that describes nothing collects everything: `utils`, `helpers`, `common`, `misc`. Name a file by
-the job it does (`<verb>-<noun>`), so it has exactly one reason to exist.
+the capability it holds (`<capability>.<ext>`), so it has exactly one reason to exist.
 
 The same applies to catch-all mega-files — a single top-level `types` or `constants` holding the whole
 project. Split them; constants and types live beside the code that owns them.
@@ -188,6 +188,10 @@ Left unchecked, a file keeps absorbing jobs until it does everything.
 can be perfectly named and still wrong — if one file parses input, calls an external service, *and* writes
 to storage, that's three jobs in one file.
 
+**A job is a capability, not a function.** The functions that read, compute and check the same thing change
+together, so they live in one file named by that capability. A function gets a file of its own only when no
+other function in the feature shares its capability.
+
 **Split when any of these holds** (check before adding to a file):
 
 - the file already does two or more unrelated things,
@@ -211,13 +215,15 @@ cluster of 3+ flat files has finished only half the job. Promotion is earned by 
 3+ units sharing a theme have earned a sub-feature folder even in an otherwise small folder.
 
 **Splitting to beat the counter is not decomposition — it's scatter, and fails ST-008 worse than the
-original.** A split is valid only when each file is one genuine job that stands on its own. Two scatter
-signals, both violations:
+original.** A split is valid only when each file is one genuine job that stands on its own. Three scatter
+signals, all violations:
 
 - **Fragments that only make sense together** — pieces carved purely to drop the declaration count,
   unreadable apart. The count improved; cohesion got worse.
 - **A copy of a sibling's machinery** — a split reproducing logic another feature already has (see DP-007).
   That multiplies duplication across more files, each individually passing the count.
+- **One function per file** — sibling files that each hold a single function of the same capability,
+  named after that function. Merge them into the capability's file.
 
 So the remedy for a decl-count block is a **cohesive** split — or, when the file is genuinely one job the
 column-0 proxy miscounts (e.g. a thin feature router that is many small route registrations = one routing
@@ -230,12 +236,22 @@ job), a **recorded exemption** in `.coding-standards-ignore` with a one-line rea
   <feature>.<ext>        ← parses input + calls a service + writes storage
   <entry>
 
-# After — one job per file, same front door
+# After — one capability per file, same front door
 <feature>/
-  parse-input.<ext>
+  input.<ext>            ← parsing and validating what comes in
   <feature>.<ext>        ← coordinates the steps
-  store-record.<ext>
+  storage.<ext>          ← reading and writing records
   <entry>
+
+# Scatter — one function per file
+<feature>/
+  format-price.<ext>
+  round-price.<ext>
+  convert-price.<ext>
+
+# Merged — one capability, one file
+<feature>/
+  pricing.<ext>          ← format, round, convert
 ```
 
 **Variants split differently.** When a job has interchangeable forms, don't grow one file with branches —
@@ -312,6 +328,7 @@ Naming & filing
 
 File scope (ST-008)
   □ No file does two or more unrelated jobs
+  □ No capability scattered one function per file — its functions share one file named by the capability
   □ Oversized files split into named siblings
   □ Variants split into one-interface + one-file-each, not branches in one file
   □ Sub-feature folders earned by 3+ related files, not made for symmetry

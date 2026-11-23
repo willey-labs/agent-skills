@@ -1,5 +1,17 @@
 # Changelog — coding-standards skill
 
+## 5.4.0 — 2026-11-23 — files hold a capability
+
+### Rules
+- **A job is a capability, not a function.** Functions that read, compute and check the same
+  thing share one file named by that capability (`pricing.ts`); a function gets its own file
+  only when nothing else in the feature shares its capability.
+- **ST-008 names a third scatter signal:** sibling files that each hold one function of the
+  same capability. Merge them into the capability's file.
+- ST-001 and ST-005 name files by capability (`<capability>.<ext>`). The Next.js, React Native,
+  vanilla JS/TS, Express, FastAPI, Flask and Go references name logic modules the same way;
+  server calls and schemas stay `<verb>-<noun>`, hooks stay one per file.
+
 ## 5.3.0 — 2026-10-12 — CM-007 counts sentences
 
 ### Rules

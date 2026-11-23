@@ -26,7 +26,8 @@ special; vanilla JS/TS is the closest case to the universal model.
 ## Naming
 
 - **Classes / types** — `PascalCase.ts` (`HttpClient.ts`, `RateLimiter.ts`).
-- **Function modules** — `verb-kebab-case.ts` (`parse-date.ts`, `slugify.ts`).
+- **Function modules** — `kebab-case.ts` named by capability (`dates.ts`, `pricing.ts`), one module per
+  capability.
 - **Folders** — `kebab-case/`.
 - **Front door** — always `index.ts`.
 

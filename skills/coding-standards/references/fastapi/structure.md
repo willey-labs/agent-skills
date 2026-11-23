@@ -18,7 +18,8 @@ together; split it into a folder once it grows past one job per file.
 
 ## Naming
 
-- **Files and modules** — `snake_case.py`, named by the job they do (`<verb>_<noun>.py`), never by kind.
+- **Files and modules** — `snake_case.py`, named by the capability they hold (`<capability>.py`), one
+  module per capability, never by kind.
 - **Classes** — `PascalCase`: ORM models are singular nouns (`<Entity>`), services and repositories carry the
   feature name (`<Feature>Service`, `<Feature>Repository`), schemas are named by role
   (`<Verb><Entity>Request`, `<Entity>Response`), exception classes end in `Error`.

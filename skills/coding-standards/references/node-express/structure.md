@@ -21,7 +21,8 @@ service, repository, schema, and types together in its one folder.
 
 ## Naming
 
-- **Files** — `kebab-case`, named by the job: `<verb>-<noun>.ts` for logic, server calls, and schemas.
+- **Files** — `kebab-case`. Logic is named by capability (`<capability>.ts`), one file per capability;
+  server calls and schemas are `<verb>-<noun>.ts`.
 - **Types, classes, error classes** — `PascalCase`.
 - **Exported router** — `camelCase` + `Router` suffix (`<feature>Router`); **exported service** —
   `camelCase` (`<feature>Service`).

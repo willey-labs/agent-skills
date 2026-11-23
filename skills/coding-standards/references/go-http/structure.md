@@ -27,7 +27,8 @@ for code meant to be imported by *other* modules — most services never need it
 
 ## Naming
 
-- **Files** — `snake_case.go` (`<verb>_<noun>.go`, `service.go`). Tests are `<source>_test.go`, co-located.
+- **Files** — `snake_case.go`, named by capability (`<capability>.go`, `service.go`). Tests are
+  `<source>_test.go`, co-located.
 - **Packages** — short, lowercase, no underscores; the capability noun (`<feature>`).
 - **Avoid stuttering**: `<feature>.<Entity>` is idiomatic, but `<feature>.<Entity>Service` stutters — the
   package already qualifies the type, so it's `<feature>.Service`.

@@ -15,7 +15,8 @@ go at the top of your app package (`<app>/<feature>/…`) and follow `common/str
 
 ## Naming
 
-- **Files and modules** — `snake_case.py`, named by the job: `<verb>_<noun>.py`. Not `utils.py`, not `helpers.py`.
+- **Files and modules** — `snake_case.py`, named by the capability they hold: `<capability>.py`, one module
+  per capability. Not `utils.py`, not `helpers.py`.
 - **Feature packages** — `snake_case` (`<feature>/`).
 - **Classes** (models, schemas, exceptions, config) — `PascalCase`. Models are singular nouns (`<Entity>`);
   exceptions end in `Error`; config classes end in `Config` (`ProductionConfig`).

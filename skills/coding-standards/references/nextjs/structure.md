@@ -24,7 +24,8 @@ Pick the one the team uses and follow it. Whichever shell is picked, the inside 
 
 - **Components** — `PascalCase.tsx`, domain-qualified: `<Domain>Card`, never bare `Card`.
 - **Hooks** — `use-kebab-case.ts`.
-- **Logic, server calls, schemas** — `verb-kebab-case.ts`.
+- **Logic** — `kebab-case.ts` named by its capability (`pricing.ts`), one file per capability.
+- **Server calls, schemas** — `verb-kebab-case.ts`.
 - **Co-located** — `<name>.test.tsx`, `<name>.types.ts`, `<name>.stories.tsx`, beside what they describe.
 - **Generic names** (`Card`, `Modal`, `Button`) live only in the design-system folder (`shared/ui/` or
   `components/ui/`), never inside a feature.

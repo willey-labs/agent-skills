@@ -37,7 +37,8 @@ and have the route render that single component.
 - **Files** — `kebab-case` (`get-records.ts`, `auth-store.ts`); capability folders `kebab-case`.
 - **Components** — `PascalCase.tsx`, domain-qualified: `<Domain>List`, `<Domain>Card`, never bare `Card`.
 - **Hooks** — `use-kebab-case.ts`.
-- **Server calls, logic, schemas** — `verb-kebab-case.ts`.
+- **Logic** — `kebab-case.ts` named by its capability (`pricing.ts`), one file per capability.
+- **Server calls, schemas** — `verb-kebab-case.ts`.
 - **Co-located** — `<Name>.test.tsx`, `<name>.types.ts`, beside what they describe.
 - **Generic names** (`Card`, `Modal`, `Button`, `List`) live only in the design-system folder
   (`components/ui/`), never inside a capability.
