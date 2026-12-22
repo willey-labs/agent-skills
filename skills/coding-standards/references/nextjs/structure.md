@@ -30,8 +30,8 @@ Pick the one the team uses and follow it. Whichever shell is picked, the inside 
   only where Next.js requires it: a `'use server'` file exports async functions only, and server-only code stays
   out of files a client component imports.
 - **Schemas** — in the file that validates with them, until a second file needs them.
-- **Co-located** — `<name>.test.tsx`, `<name>.stories.tsx`, beside what they describe; types stay in the file they belong to
-  (ST-007).
+- **Co-located** — `<name>.stories.tsx` beside what it describes; tests as `__tests__/<name>.test.tsx` in the
+  same folder; types stay in the file they belong to (ST-007).
 - **Generic names** (`Card`, `Modal`, `Button`) live only in the design-system folder (`shared/ui/` or
   `components/ui/`), never inside a feature.
 
@@ -57,6 +57,13 @@ and never reach past it (`common/structure.md`, ST-002/003).
   ```
   Route groups `(group)/`, private folders `_internal/`, `api/.../route.ts`, and `layout.tsx` are routing
   structure — they live in `app/`, not in the business folders.
+
+- **Route groups name who may open the page.** Group routes by access: `(public)` for pages anyone
+  opens, `(auth)` for the pages that sign someone in (sign-in, sign-up, password reset), and
+  `(protected)` for pages that need a session. A group's `layout.tsx` holds the frame those pages share,
+  such as the signed-in sidebar and header in `(protected)/layout.tsx`, and composes use cases only.
+  Create a group when its first page arrives. Don't name groups after the product, the app, or a
+  layout part (`(console)`, `(app)`, `(shell)`), because those names say nothing about who gets in.
 
 - **Server Components are the default; keep `'use client'` low.** Add `'use client'` only on the components
   that truly need interactivity, as low in the tree as possible — don't mark a whole feature client just to

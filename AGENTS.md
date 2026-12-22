@@ -30,7 +30,7 @@ Paths inside a `SKILL.md` are relative to that `SKILL.md`. The skill is installe
 
 ## Adding a hook
 
-- Register the script's basename in `_bootstrap/hook_registry.py` only, under its event: `HOOK_FILES` (PreToolUse), `POST_TOOL_USE_FILES`, `STOP_FILES`. Entry builders, recognizers, `hooks/settings.example.json` and the config-sync test all read these lists. `PostToolUse` and `Stop` belong to the opt-in comment judge (`COMMENT_JUDGE_EVENTS` in `_bootstrap/hook_identity.py`): their scripts are required only once the judge is wired.
+- Register the script's basename in `_bootstrap/hook_registry.py` only, under its event: `HOOK_FILES` (PreToolUse), `POST_TOOL_USE_FILES`, `STOP_FILES`. Entry builders, recognizers, `hooks/settings.example.json` and the config-sync test all read these lists. `PostToolUse` and `Stop` belong to the opt-in comment and name judges (`COMMENT_JUDGE_EVENTS` in `_bootstrap/hook_identity.py`): their scripts are required only once the judges are wired.
 - Bootstrap never changes a user's machine unasked: SKILL.md Step 0 asks before a first install, and anything with a running cost is opt-in.
 - Hooks are stdlib-only Python. A required third-party package goes in `_bootstrap/dependencies.py`'s `REQUIRED_PACKAGES` only, as one `(import_name, pip_name)` tuple; raise `MIN_PYTHON` there if it needs a newer Python. Prefer a regex or `ast` check over a new dependency.
 - Route every path written into a hook command through `command_path` (`_bootstrap/paths.py`). Git Bash on Windows eats the backslashes of a native path. Paths Claude Code reads directly, such as `permissions.additionalDirectories`, stay native. `hooks/tests/test-windows-command-paths.py` guards this.
@@ -86,7 +86,7 @@ After touching scope detection, run `hooks/tests/test-bootstrap-matrix.py`. It a
 5. Run outside any `.claude/` tree → refuses without writing.
 6. Upgrade from an older entry of ours → replaced, unrelated entries kept.
 
-The same test checks that the comment judge is off by default, follows `--with-comment-judge` / `--without-comment-judge`, and survives a re-run without either flag.
+The same test checks that the judges are off by default, follow `--with-comment-judge` / `--without-comment-judge`, and survive a re-run without either flag.
 
 ## Out of scope
 

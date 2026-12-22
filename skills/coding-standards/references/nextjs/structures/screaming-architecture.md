@@ -11,7 +11,10 @@ This is the skill's **default** Next.js structure — the strict end of the feat
 ```
 src/
   app/                          # routing — thin; composes use cases, no business logic
-    (group)/<segment>/page.tsx
+    (public)/<segment>/page.tsx      # anyone may open
+    (auth)/<segment>/page.tsx        # signs someone in
+    (protected)/layout.tsx           # the signed-in frame, composed from use cases
+    (protected)/<segment>/page.tsx   # needs a session
   <capability>/                 # business capability, a NOUN
     <use-case>/                 # a use case, a VERB PHRASE
       components/               # ALL React components for this use case

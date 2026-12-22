@@ -1,5 +1,32 @@
 # Changelog — coding-standards skill
 
+## 6.1.0 — 2026-12-22 — names use the field's terms
+
+### Rules
+- **NM-010 — use the established term.** The project's chosen vocabulary first, then the business field's, then
+  the framework's. A word that earlier code coined is not vocabulary to copy.
+- **NM-011 — don't repeat context the name already sits in:** the application's name on its own components, a
+  path that says one word twice, a field that repeats its type. A file never takes its folder's
+  name: it is named by the part it holds, and a lone file needs no folder. The ST-008 example follows.
+  A name is judged against the code it holds, never as a word by itself.
+- **NM-012 — no preposition at the end of a name.** Time fields, protocol names and established data
+  terms such as `createdBy` and `sortBy` are exempt.
+- **ST-007 puts unit tests in `__tests__/`** inside the folder of the file they test, not beside it. Go and
+  Django keep the location their tooling fixes. The Next.js, Node and React Native references follow.
+- **Next.js route groups name who may open the page:** `(public)`, `(auth)` and `(protected)`.
+
+### Hooks
+- **NM-012 blocks at write time for TS/JS function and method names.** Data and type names are left to the name
+  judge and review, because fields such as `createdBy` and `sortBy` are established terms. NativeScript's page events
+  (`onNavigatingTo`) pass. On the TS/JS part of the pinned corpus the check blocks 0 of 506 files.
+- **NM-011 blocks a new TS/JS or Python file that has its folder's exact name.** Existing files, component files
+  and application entry files pass; Go, Java, Kotlin and C# are out, because the language fixes the name there.
+- **A name judge joins the comment judge at turn end.** A separate model call checks the names a turn
+  introduced and returns the renames to apply. The two judges are one opt-in set under `--with-comment-judge`:
+  an install that already enabled the comment judge gains the name judge on update, up to two calls per turn.
+- **The judges compare against the commit at each file's first write**, so code committed inside the turn is
+  still judged. A file git sees as renamed brings only the lines the turn added.
+
 ## 6.0.0 — 2026-12-22 — one writer, three reviewers
 
 ### Workflow

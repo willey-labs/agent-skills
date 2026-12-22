@@ -32,7 +32,8 @@
     "Stop": [
       {
         "hooks": [
-          { "type": "command", "command": "python3 \"${CLAUDE_PROJECT_DIR}/.claude/skills/coding-standards/hooks/judge-comments.py\"" }
+          { "type": "command", "command": "python3 \"${CLAUDE_PROJECT_DIR}/.claude/skills/coding-standards/hooks/judge-comments.py\"" },
+          { "type": "command", "command": "python3 \"${CLAUDE_PROJECT_DIR}/.claude/skills/coding-standards/hooks/judge-names.py\"" }
         ]
       }
     ],

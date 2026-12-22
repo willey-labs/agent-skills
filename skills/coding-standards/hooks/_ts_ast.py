@@ -36,6 +36,7 @@ from _ts_node_checks import (  # noqa: E402, F401  (is_express_* re-exported for
     function_name,
     is_express_error_middleware_params,
 )
+from _ts_name_checks import NM_012_DECLARATION_TYPES, check_declaration_name  # noqa: E402
 
 try:
     import tree_sitter
@@ -117,6 +118,8 @@ def _parse_and_collect(language, source: str, file_path: str) -> list[str] | Non
     violations: list[str] = []
     for func_node in _walk(root, lambda n: n.type in TS_FUNCTION_NODE_TYPES):
         violations.extend(check_function_node(func_node, file_path))
+    for declaration in _walk(root, lambda n: n.type in NM_012_DECLARATION_TYPES):
+        violations.extend(check_declaration_name(declaration, file_path))
     for cls in _walk(
         root, lambda n: n.type in ("class_declaration", "abstract_class_declaration")
     ):

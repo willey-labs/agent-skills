@@ -11,8 +11,8 @@ must-fix violation, just adjudicated rather than refused.
 
 | Hook | Scope | What it catches |
 |---|---|---|
-| `block-junk-paths.py` | All languages (path-only; Write/Edit/MultiEdit) | ST-005 junk-drawer filenames (`utils.ts`, `helpers.py`, `common.go`, ...) **and folders** (a source file under `utils/`/`helpers/`/`common/`/`misc/`); ST-005 corollary top-level mega-files (`src/types.ts`, `src/constants.ts`, ...) |
-| `block-ts-violations.py` | `.ts .tsx .mts .cts .js .jsx .mjs .cjs .vue .svelte` | `any` (annotation, `as`/`satisfies`, `[]`, generic arg in any position incl. `Record<string, any>`, `type X = any`, `extends any`); NM-006 Hungarian (incl. class fields / interface members / object properties); ST-003 deep imports; parent traversal. For `.vue`/`.svelte`, `<script>` blocks are extracted and checked (regex + AST), line numbers aligned to the SFC. **AST checks (required — bootstrap installs tree-sitter):** FN-001 function length, FN-005 precise arg count (4+; exempts DI parameter-property constructors + the Express error-middleware shape), OD-004 hybrid class detection (OD-005 framework-boundary carve-out). Regex-only is a defensive fallback if the grammars are ever absent. |
+| `block-junk-paths.py` | All languages (path-only; Write/Edit/MultiEdit) | ST-005 junk-drawer filenames (`utils.ts`, `helpers.py`, `common.go`, ...) **and folders** (a source file under `utils/`/`helpers/`/`common/`/`misc/`); ST-005 corollary top-level mega-files (`src/types.ts`, `src/constants.ts`, ...); NM-011 a **new** TS/JS or Python file with its folder's exact name (`refunds/refunds.ts`), except component files, `app`/`main`/`index` entries, files beside a same-named template, and the project root folder |
+| `block-ts-violations.py` | `.ts .tsx .mts .cts .js .jsx .mjs .cjs .vue .svelte` | `any` (annotation, `as`/`satisfies`, `[]`, generic arg in any position incl. `Record<string, any>`, `type X = any`, `extends any`); NM-006 Hungarian (incl. class fields / interface members / object properties); ST-003 deep imports; parent traversal. For `.vue`/`.svelte`, `<script>` blocks are extracted and checked (regex + AST), line numbers aligned to the SFC. **AST checks (required — bootstrap installs tree-sitter):** FN-001 function length, FN-005 precise arg count (4+; exempts DI parameter-property constructors + the Express error-middleware shape), OD-004 hybrid class detection (OD-005 framework-boundary carve-out), NM-012 a function or method name ending in a preposition (data and type names are left to the name judge and review). Regex-only is a defensive fallback if the grammars are ever absent. |
 | `block-py-violations.py` | `.py .pyi` | `typing.Any` (annotation, subscript in any position incl. PEP 585 `dict[str, Any]`, PEP 604 `int | Any`, `cast(Any, …)`); NM-006 Hungarian snake_case; `from x import *`. **AST checks (always on — stdlib `ast`):** FN-001 function length, FN-005 precise arg count (5+ — Python has named args; exempts FastAPI bindings as `Depends()`/`Query()` defaults AND `Annotated[…, Depends()]` annotations, plus test functions / `@pytest.fixture`), OD-004 hybrid class detection with OD-005 framework-boundary carve-out (Model, BaseModel, Serializer, Form, etc.). |
 | `block-go-violations.py` | `.go` | `interface{}` / `any` (param/return/var/return-tuple/`map[K]any`/`map[any]V`/slice), **advisory only (exit 0)**; NM-006 Hungarian (`strName`, multi-char prefixes; decl/short-var/param shapes); FN-005 4+ params (multi-line joined; `New*` constructor functions exempt); `import . "fmt"` dot imports |
 | `block-csharp-violations.py` | `.cs` | `dynamic` (var/list/dict); NM-006 Hungarian (`strName`, `m_field`, ...); FN-005 5+ params (named-arg language; records + constructors exempt; multi-line joined) |
@@ -25,29 +25,37 @@ must-fix violation, just adjudicated rather than refused.
 | `block-added-comments.py` | Every source language (comments + Python docstrings) | CM-007 one sentence or none. **Blocks (exit 2)** any comment block the write *adds* that runs past one line and carries a second sentence; one sentence may wrap across lines. Only added prose is judged: the file on disk is read first and its existing comment lines subtracted, so re-writing a file or editing beside an old paragraph passes. A block with only blank lines or machine directives above it is a file header and passes; a doc comment on the declaration below it (`/** */`, `///`, Go doc comment, Python function/class docstring) or a `/**` block carrying a documentation tag passes; trailing comments and machine pragmas never count. On the pinned false-block corpus, written as new files, it blocks 6.3% of idiomatic files, all multi-sentence comment blocks. `CODING_STANDARDS_MAX_COMMENT_LINES` raises the line count a multi-sentence block may reach. Capped at 10 findings per file. |
 | `block-structure-file-violations.py` | `.coding-standards-structure`, `.coding-standards-ignore` | Guards the config dotfiles. Structure file: **blocks (exit 2)** a comment line, a `hooks:` block, or any legacy rule toggle; allows `follows:` / `layout:`. Ignore file: **blocks** any exemption pattern lacking a trailing `# reason: …`, and emits a loud advisory naming every added exemption (no silent self-exemption). |
 
-## The comment judge — two more events
+## The comment and name judges — two more events
 
-Comment prose is the one rule family a regex can't settle, and the pass that wrote a
-comment is the worst judge of whether it earns its place. So two hooks run outside
-PreToolUse:
+Comment prose and whether a name is the field's established term are the two rule
+families a regex can't settle, and the pass that wrote the code is the worst judge of
+either. So these hooks run outside PreToolUse:
 
 | Hook | Event | What it does |
 |---|---|---|
 | `inject-coding-standards.py` | `SessionStart` (`startup`, `clear`, `compact`) + `UserPromptSubmit` (no matcher) | On `SessionStart`, prints the comment default, CM-007, and the write-through-tools rule to stdout, which is added to Claude's context. On `UserPromptSubmit` it prints nothing. Carries the rules enforcement cannot recover once missed: a refused write costs a whole turn, and a file written by shell redirection reaches no hook at all. Never exits non-zero, and its `UserPromptSubmit` command ends with `; exit 0` so a launch that fails before the script runs costs the reminder rather than the prompt. |
 | `record-touched-files.py` | `PostToolUse` on `Write|Edit|MultiEdit` | Notes each source file a turn wrote in a per-session ledger under the user's data dir (never in the repo). Excluded, generated and non-source files are skipped, so no model call is ever spent on code the standard doesn't govern. |
 | `judge-comments.py` | `Stop` (no matcher) | Collects the comments on lines the turn changed, sends them with the CM rules to a **separate** `claude -p` call (one turn, no tools, no MCP, no hooks), and on a delete or shorten verdict exits 2 — which the hook contract turns into "prevents Claude from stopping", with the findings fed back as the fix to apply. Trimming a comment can't change behaviour, so the fix needs no approval; a verdict that is genuinely wrong may be kept with the reason stated. |
+| `judge-names.py` | `Stop` (no matcher) | Collects the lines the turn added and the repository paths of the files it created, sends them with the whole of `references/common/naming.md` to a **separate** `claude -p` call, and on any rename verdict exits 2 with the renames to apply. Only names the change declares are judged — new folders, new file names, and identifiers the added lines define — never names they merely reference. A name that mirrors an external contract (a third-party field, a framework-mandated name, stored data, a configuration key another system reads) is left alone, and a rename that would still break one may be kept with the reason stated. |
 
-The recorder and the judge are opt-in: `bootstrap.py --with-comment-judge` wires them,
-`--without-comment-judge` removes them. Cost and bounds: one short model call per turn
-that wrote source files, and none when those files gained no comments. The judge model defaults to `sonnet`, overridable with
+The recorder and both judges are opt-in as one set: `bootstrap.py --with-comment-judge`
+wires them, `--without-comment-judge` removes them. Each judge drains its own copy of the
+per-session ledger, because Stop hooks run in parallel.
+
+Cost and bounds: up to two short model calls per turn that wrote source files — the
+comment judge makes none when those files gained no comments, and the name judge none
+when they gained no lines. The name judge sends at most 200 lines per file and 800 in
+total. The judge model defaults to `sonnet`, overridable with
 `CODING_STANDARDS_JUDGE_MODEL`. A session is held open at most twice; after that
 findings are reported and the turn ends. Every failure path — no CLI on PATH, a failing
 call, a timeout, an answer that isn't JSON, an already-active Stop hook, our own nested
 call — exits 0. A judge that breaks must not be able to block work.
 
-Only lines the working tree changed are judged, so a legacy file's existing comments
-are never dragged in. Where that can't be determined (not a repo, or the change is
-already committed), a file is judged whole only while it carries few comments.
+Only lines the turn added are judged, measured from the commit that was current when the
+turn first wrote the file, so a commit made inside the turn hides nothing and a legacy
+file's existing comments and names are never dragged in. A file git sees as renamed brings
+only its added lines. Where the added lines can't be determined (not a repo), the comment
+judge judges a file whole only while it carries few comments, and the name judge skips it.
 
 ### What runs on every Write/Edit/MultiEdit
 
@@ -128,7 +136,7 @@ coding-standards: Wired 13 PreToolUse hooks into <path>/settings.json (<scope>).
 
 (12 of the 13 can block on exit 2. `block-god-file.py` and `block-debug-artifacts.py` additionally exit 0 with an advisory — god-file on raw size / flat folders, debug-artifacts on print-style residue / commented-out code; `block-structure-file-violations.py` only fires on the `.coding-standards-structure` / `.coding-standards-ignore` config files, and additionally exits 0 with an advisory naming added ignore-file exemptions. `advise-comment-slop.py` never blocks — comment prose can't be hard-blocked at the precision bar, so it only ever advises.)
 
-The `PostToolUse` recorder and the `Stop` comment judge (see above) are wired only with `--with-comment-judge`.
+The `PostToolUse` recorder and the `Stop` comment and name judges (see above) are wired only with `--with-comment-judge`.
 
 Restart the agent session once for Claude Code to pick up the hooks; from
 the next session on, blocking is automatic on every Write/Edit/MultiEdit.

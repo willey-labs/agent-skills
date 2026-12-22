@@ -88,9 +88,5 @@ def build_post_tool_use_entry(scope: str) -> dict:
 
 
 def build_stop_entry(scope: str) -> dict:
-    """The Stop entry that runs the comment judge.
-
-    Stop takes no matcher: the entry is the bare `hooks` list. Verified against a
-    live session — a matcher-shaped entry does not fire.
-    """
+    """Stop takes no matcher: a matcher-shaped entry does not fire."""
     return {"hooks": _commands(scope, EVENT_INTERPRETER, STOP_FILES)}

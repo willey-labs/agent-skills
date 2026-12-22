@@ -26,7 +26,7 @@ once it splits (ST-008).
 - **Types, classes, error classes** — `PascalCase`.
 - **Exported router** — `camelCase` + `Router` suffix (`<feature>Router`); **exported service** —
   `camelCase` (`<feature>Service`).
-- **Co-located** — `<name>.test.ts`, beside what it describes; types stay in the file they belong to
+- **Co-located** — tests as `__tests__/<name>.test.ts` in the same folder; types stay in the file they belong to
   (ST-007).
 
 ## Front door

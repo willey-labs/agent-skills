@@ -51,8 +51,9 @@ Flags:
                    interpreter can import the required packages; non-zero if a
                    full --auto-install run is needed. Wires/installs nothing.
   --with-comment-judge / --without-comment-judge
-                   Wire or remove the comment judge (a model call per turn that
-                   adds comments). With neither, it stays as currently wired.
+                   Wire or remove the comment and name judges (up to two model
+                   calls per turn that wrote source files). With neither, they
+                   stay as currently wired.
 """
 
 from __future__ import annotations
@@ -105,11 +106,11 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     judge = parser.add_mutually_exclusive_group()
     judge.add_argument(
         "--with-comment-judge", dest="judge_choice", action="store_const", const=True,
-        help="Wire the comment judge: one model call per turn that adds comments.",
+        help="Wire the comment and name judges: up to two model calls per turn that wrote source files.",
     )
     judge.add_argument(
         "--without-comment-judge", dest="judge_choice", action="store_const", const=False,
-        help="Remove the comment judge. With neither flag it stays as currently wired.",
+        help="Remove the comment and name judges. With neither flag they stay as currently wired.",
     )
     return parser.parse_args(argv)
 
@@ -132,8 +133,8 @@ class WiringResult:
 def _judge_line(actions: SettingsActions) -> str:
     if not actions.judge_enabled:
         removed = " (removed)" if actions.judge == "removed" else ""
-        return f"off{removed} — enable with --with-comment-judge (one model call per turn that adds comments)"
-    return "on — a separate model call reviews the comments each turn adds; disable with --without-comment-judge"
+        return f"off{removed} — enable with --with-comment-judge (up to two model calls per turn that wrote source files)"
+    return "on — separate model calls review the comments and names each turn adds; disable with --without-comment-judge"
 
 
 def report_install_result(result: WiringResult) -> int:
@@ -162,7 +163,7 @@ def report_install_result(result: WiringResult) -> int:
         f"  Hooks dir: {HOOKS_DIR}\n"
         f"  SessionStart health check: {result.actions.session} (re-wires enforcement if "
         f"it ever goes dead, and says so; reports when it can't).\n"
-        f"  Comment judge: {_judge_line(result.actions)}.\n"
+        f"  Comment and name judges: {_judge_line(result.actions)}.\n"
         f"  Restart your agent if hooks or commands don't activate on the next tool call."
     )
     if result.perms_changed:

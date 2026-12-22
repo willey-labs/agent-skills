@@ -3,7 +3,7 @@
 
 Four events carry the enforcement: PreToolUse blocks a bad write, SessionStart
 repairs dead enforcement, PostToolUse records what a turn wrote, and Stop judges the
-comments in it. Adding a script means adding its basename to the right list here and
+comments and the new names in it. Adding a script means adding its basename to the right list here and
 nowhere else — the entry builders, the recognizers and the config-sync test all read
 these lists.
 
@@ -38,13 +38,12 @@ RETIRED_HOOK_FILES = [
     "warn-god-file.py",
 ]
 
-# PostToolUse records which source files a turn wrote; Stop judges the comments in
-# them.
 POST_TOOL_USE_FILES = [
     "record-touched-files.py",
 ]
 STOP_FILES = [
     "judge-comments.py",
+    "judge-names.py",
 ]
 
 # `clear` and `compact` are included because both drop the reminder from the context.

@@ -40,7 +40,7 @@ and have the route render that single component.
 - **Logic** — `kebab-case.ts` named by its capability (`pricing.ts`), one file per capability.
 - **Server calls** — `kebab-case.ts` named by the capability (`orders.ts` holds its queries and mutations).
 - **Schemas** — in the file that validates with them, until a second file needs them.
-- **Co-located** — `<Name>.test.tsx`, beside what it describes; types stay in the file they belong to
+- **Co-located** — tests as `__tests__/<Name>.test.tsx` in the same folder; types stay in the file they belong to
   (ST-007).
 - **Generic names** (`Card`, `Modal`, `Button`, `List`) live only in the design-system folder
   (`components/ui/`), never inside a capability.

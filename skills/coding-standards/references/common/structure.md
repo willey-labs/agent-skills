@@ -173,13 +173,19 @@ The exact design-system folder name and file suffixes are framework-specific; th
 
 ## ST-007 — Tests, types, and styles sit beside what they describe
 
-Anything that exists *because of* a file lives *next to* it.
+Anything that exists *because of* a file lives *next to* it. Styles sit beside the file. Unit tests sit in a
+`__tests__/` folder inside the folder of the file they test, so the source files of a folder stay readable as
+one list and its tests stay one step away.
 
 ```
 <feature>/
   <unit>.<ext>
-  <unit>.test.<ext>      ← beside the file it tests
+  __tests__/
+    <unit>.test.<ext>    ← tests for the file one level up
 ```
+
+Where the language or its test runner fixes the location, follow it: Go compiles `_test.go` only beside
+the file, and Django discovers a `tests` package inside the app.
 
 Types stay **inside** the file whose capability they describe, and other files import them from there. They get
 a file of their own only when that import cannot work: a circular import, or a client/server boundary. Name it
@@ -216,7 +222,8 @@ is "how many jobs", not "how big".
 
 "It might grow" and "it looks tidier" are not on the list.
 
-**Then** move one coherent part into its own named file beside the original. Once 3 such siblings share a theme,
+**Then** move one coherent part into its own named file beside the original. Inside a folder, name each file by the
+part it holds, never by the folder's own name (`naming.md` NM-011). Once 3 such siblings share a theme,
 promote them to a sub-feature folder with its own front door (Rule of Three). Never create a folder for one
 file, or a sub-feature folder for symmetry.
 
@@ -264,8 +271,8 @@ job), a **recorded exemption** in `.coding-standards-ignore` with a one-line rea
 
 # Split — one capability per file
 <business>/refunds/
-  refunds.<ext>          ← issuing refunds
-  refund-report.<ext>    ← the monthly report
+  issuing.<ext>          ← issuing refunds
+  monthly-report.<ext>   ← the monthly report
   <entry>
 ```
 
@@ -358,5 +365,5 @@ Boundaries & sharing
   □ No import reaches past a folder's front door
   □ Nothing new repeats code the project already has (ST-004)
   □ Logic with two users is shared, at the lowest covering level; code with one user stays in its feature
-  □ Tests and styles sit beside what they describe
+  □ Unit tests sit in `__tests__/` in the folder of the file they test; styles sit beside it
 ```

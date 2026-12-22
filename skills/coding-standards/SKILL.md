@@ -13,7 +13,7 @@ description: >
 license: MIT
 metadata:
   author: willey-labs
-  version: "6.0.0"
+  version: "6.1.0"
 ---
 
 # Coding Standards
@@ -60,13 +60,14 @@ the install makes:
 - once a day, reads the published version number from GitHub and says when a newer one is out
   (`CODING_STANDARDS_NO_UPDATE_CHECK=1` turns this off).
 
-Ask separately whether to enable the **comment judge**: at the end of each turn that adds comments, a
-separate model call reviews them — one short call per such turn, `sonnet` unless
-`CODING_STANDARDS_JUDGE_MODEL` names another model. It stays off unless they say yes.
+Ask separately whether to enable the **comment and name judges**: at the end of each turn that wrote
+source files, one separate model call reviews the comments it added and another reviews the names it
+introduced — up to two short calls per such turn, `sonnet` unless `CODING_STANDARDS_JUDGE_MODEL` names
+another model. They stay off unless the user says yes.
 
 Any other non-zero output is an existing install that needs repair; the user already agreed to it, so
 run the install without asking. On a first install, run it after their yes, adding
-`--with-comment-judge` only if they enabled the judge:
+`--with-comment-judge` only if they enabled the judges:
 
 ```bash
 python3 <skill-dir>/bootstrap.py --auto-install
@@ -382,10 +383,18 @@ reference, a sharp edge. Never narrate the code, never narrate your edit, and ne
 behind in the file: no `as requested`, no `I think`, no `we could also`, no untracked `TODO`, no emoji, no
 `Note:` preamble. If a thought belongs in the reply to the user, put it there and leave the file clean.
 
-When the user has enabled the comment judge, a separate model judges the comments a turn wrote before
+When the user has enabled the judges, a separate model judges the comments a turn wrote before
 that turn can end (`hooks/judge-comments.py`), so a comment that doesn't earn its place comes back as a
 fix to apply, not a note to ignore. Write it right the first time and the judge stays silent — it costs
 one short model call per turn that touched code, and none at all on a turn whose files gained no comments.
+
+**Name every concept with the term its field already uses** (`naming.md` NM-010): the project's own
+vocabulary first, then the business field's, then the framework's or protocol's. Coin a word only when
+none of them has one. A word that earlier code coined is not project vocabulary: copying or moving it
+into new code is a new choice, so replace it with the field's term. When the judges are enabled, a second
+separate model judges every name a turn introduced — new folders, new files, and the identifiers the
+added lines declare — before the turn can end (`hooks/judge-names.py`), and returns the renames to apply
+everywhere the name appears.
 
 **Always author and modify code through the `Write` / `Edit` / `MultiEdit` tools — never by shell
 redirection** (`> file`, `>>`, `tee`, `sed -i`, `cat <<EOF > file`). The enforcement hooks fire **only** on

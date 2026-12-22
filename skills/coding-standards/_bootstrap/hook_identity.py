@@ -68,7 +68,6 @@ def is_our_post_tool_use_entry(entry: dict) -> bool:
 
 
 def is_our_stop_entry(entry: dict) -> bool:
-    """A Stop entry of ours: every command runs the comment judge."""
     return _runs_only(entry, STOP_FILES)
 
 

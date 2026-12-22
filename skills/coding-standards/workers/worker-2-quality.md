@@ -21,6 +21,9 @@ owns_rules:
   - NM-007
   - NM-008
   - NM-009
+  - NM-010
+  - NM-011
+  - NM-012
   - OD-003
   - OD-006
   - FMT-001
@@ -64,7 +67,7 @@ FILES: <SCOPE files: the files under review>
 Every path is relative to `SKILL_DIR`: `<SKILL_DIR>/references/common/functions.md`. You run in the user's project, where these files do not exist. If `SKILL_DIR` is missing from your input, say so and stop; do not review from memory.
 
 1. `references/common/functions.md` — FN-001 to FN-009 and FN-011.
-2. `references/common/naming.md` — NM-001 to NM-009.
+2. `references/common/naming.md` — NM-001 to NM-012.
 3. `references/common/formatting.md` — FMT-001 to FMT-005.
 4. `references/common/comments.md` — CM-001 to CM-007.
 5. `references/common/objects-and-data.md` — only OD-003 and OD-006.
@@ -84,7 +87,7 @@ Every path is relative to `SKILL_DIR`: `<SKILL_DIR>/references/common/functions.
 Walk each rule you own over the functions and names in scope:
 
 - **Functions** — too long or doing more than one thing (FN-001, FN-002), mixed levels of abstraction (FN-003), hidden side effects (FN-008), a function that both changes state and answers a question (FN-009), logic repeated inside a file (FN-011).
-- **Names** — names that hide intent, mislead, or use a second verb for the same operation (NM-001 to NM-009).
+- **Names** — names that hide intent, mislead, use a second verb for the same operation, coin a word the field already has, repeat their context, or end in a preposition (NM-001 to NM-012).
 - **Call chains** — reaching through one object into another (OD-003).
 - **Formatting** — reading order, spacing, declaration placement, team conventions, debug residue and commented-out code (FMT-001 to FMT-005).
 - **Comments** — the default is none. Narration, what-not-why, redundant docstrings, change notes and leftover chat are findings (CM-001 to CM-006).
@@ -110,7 +113,7 @@ Return **ONLY valid JSON**:
   "worker": 2,
   "name": "code-quality-line-level",
   "findings": [
-    { "rule": "FN-002", "file": "src/orders/orders.ts", "line": 18, "what": "chargeCustomer validates the order, charges the card and sends the receipt", "fix": "Extract validateOrder and sendReceipt in the same file" }
+    { "rule": "FN-002", "file": "src/orders/checkout.ts", "line": 18, "what": "chargeCustomer validates the order, charges the card and sends the receipt", "fix": "Extract validateOrder and sendReceipt in the same file" }
   ],
   "passed": ["NM-001", "FN-009", "OD-003"],
   "skipped": [ { "rule": "FN-005", "why": "covered by the linter" } ]

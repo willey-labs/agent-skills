@@ -11,7 +11,7 @@
 2. **Install the missing required packages** — these are mandatory. In a non-TTY (agent) context the install always proceeds; on a TTY it confirms first. `--auto-install` skips the confirm. The strategy is **scope-aware**: a **global** install builds (or reuses) a dedicated `coding-standards` venv beside the hooks so they don't depend on whatever `python3` is first on PATH; a **project** install installs into the active interpreter and wires the portable `python3` name so the committed `settings.json` works across teammates (a managed venv is its PEP 668 fallback). If the packages still can't be loaded afterward, bootstrap reports a blocking issue and exits non-zero **without wiring the hooks** — there is no degraded-mode fallback at the bootstrap level.
 
 > **The required-packages registry is generic.** `REQUIRED_PACKAGES` in `_bootstrap/dependencies.py` is a single list of `(import_name, pip_name)` tuples — the readiness check, the announcement, the auto-install, the PEP 668 venv fallback, and the blocking gate all iterate over it. Today it holds the three tree-sitter grammars (the TS/JS AST checks); to make any other library a hard requirement, add one tuple. Stdlib and skill-internal modules aren't listed (always present); system tools the agent uses for review (git, gh) are out of scope (not pip-installable).
-3. **Wire the hooks** — `PreToolUse` (enforcement), `SessionStart` (health check, reminder), `UserPromptSubmit` (reminder script, silent on this event), and `PostToolUse`/`Stop` when the comment judge is on — into the correct `settings.json` (project vs global, auto-detected from the SKILL.md install path).
+3. **Wire the hooks** — `PreToolUse` (enforcement), `SessionStart` (health check, reminder), `UserPromptSubmit` (reminder script, silent on this event), and `PostToolUse`/`Stop` when the judges are on — into the correct `settings.json` (project vs global, auto-detected from the SKILL.md install path).
 4. **Symlink `/coding-standards` slash command** into `.claude/commands/`.
 5. **Seed a `.coding-standards-ignore` template** at the project root (project scope: the `.claude` parent; global scope: the cwd's project root). Commented examples only, never overwrites an existing file — its purpose is discoverability, so users know the opt-out exists. Patterns added there extend the built-in `DEFAULT_EXCLUSIONS`, they don't replace them.
 
@@ -44,8 +44,8 @@ python3 <skill-dir>/bootstrap.py
 | `--verify` | Fast read-only check: exit 0 if this version's wiring is in place for this scope and Python is OK (nothing to do), non-zero if a full run is needed. Wires/installs nothing. Step 0 runs this first and only falls through to `--auto-install` when it's non-zero — so an already-set-up machine isn't re-bootstrapped on every skill invocation. |
 | `--check` | Print the full readiness report; do not install or wire anything. |
 | `--auto-install` | Install the required packages without the interactive confirm. Implied in non-TTY agent contexts (the install is mandatory, so it always proceeds there). |
-| `--with-comment-judge` | Wire the comment judge (`PostToolUse` recorder + `Stop` judge): a separate model call reviews the comments each turn adds. Off by default. |
-| `--without-comment-judge` | Remove the comment judge. With neither flag, the judge stays as currently wired, so a repair never turns it on or off. |
+| `--with-comment-judge` | Wire the comment and name judges (`PostToolUse` recorder + two `Stop` judges): separate model calls review the comments and the names each turn adds. Off by default. |
+| `--without-comment-judge` | Remove both judges. With neither flag, they stay as currently wired, so a repair never turns them on or off. |
 
 There is no opt-out flag: the tree-sitter grammars are required. A host that genuinely can't install them is reported as a blocking issue, not silently downgraded.
 
@@ -66,8 +66,8 @@ There is no opt-out flag: the tree-sitter grammars are required. A host that gen
 
 There is **no rule toggle** — every rule is always enforced, and `block-structure-file-violations.py` blocks any attempt to add one to `.coding-standards-structure`. Disabling is install-scoped, by design:
 
-- **The comment judge** — `bootstrap.py --without-comment-judge`. The health check leaves an unwired judge alone.
-- **One project** — remove every entry the skill added to that scope's `settings.json` (`PreToolUse`, `SessionStart`, `UserPromptSubmit`, and `PostToolUse`/`Stop` if the judge is on). Removing `PreToolUse` alone does not stick: the `SessionStart` health check re-wires it. Re-run `bootstrap.py` to restore.
+- **The comment and name judges** — `bootstrap.py --without-comment-judge`. The health check leaves unwired judges alone.
+- **One project** — remove every entry the skill added to that scope's `settings.json` (`PreToolUse`, `SessionStart`, `UserPromptSubmit`, and `PostToolUse`/`Stop` if the judges are on). Removing `PreToolUse` alone does not stick: the `SessionStart` health check re-wires it. Re-run `bootstrap.py` to restore.
 - **One path / a legacy file** — add it to `.coding-standards-ignore` with a `# reason:` (skips all checks for that path). An all-paths `**  # reason: ...` exemption silences a whole project, but each pattern still needs its reason — the intent is recorded, never hidden.
 - **Everywhere** — uninstall the skill (remove it from `.claude/skills/`) and remove its entries as above.
 

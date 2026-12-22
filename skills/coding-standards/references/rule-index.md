@@ -5,7 +5,7 @@ The rules are organized by **what kind of question you're asking**, not by langu
 **Functions** — size, argument count, side effects, command/query separation, exceptions vs error codes
 → `references/common/functions.md`
 
-**Naming** — intention-revealing, no Hungarian, meaningful distinctions, pronounceable, searchable
+**Naming** — intention-revealing, no Hungarian, meaningful distinctions, pronounceable, searchable, the field's established term (NM-010), no repeated context (NM-011), no preposition at the end of a name (NM-012)
 → `references/common/naming.md`
 
 **Classes, objects, data structures** — getters vs behavior, Law of Demeter, hybrid classes, DTOs, no type-system escape hatch (`any`/`Any`/`interface{}`/`dynamic`/`mixed`, OD-006)

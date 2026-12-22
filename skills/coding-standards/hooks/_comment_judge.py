@@ -1,32 +1,20 @@
 #!/usr/bin/env python3
-"""Asking a separate model to judge comment prose, and rendering its verdicts.
+"""The comment-prose rules a separate model judges against, and rendering its verdicts.
 
-The judge runs as its own process with no tools, no MCP servers, no hooks and one
-turn: it receives the rules and the comment blocks as text and answers with JSON.
-Being a separate call is the point — the pass that wrote a comment is the worst judge
-of whether it earns its place.
+The model call itself lives in `_model_judge`. Every failure path returns an empty
+list: a judge that cannot answer must leave the turn alone rather than guess.
 
-Every failure path returns None or an empty list. A judge that cannot answer must
-leave the turn alone rather than guess.
-
-Stdlib only; the model is reached through the installed CLI.
+Stdlib only.
 """
 
 from __future__ import annotations
 
-import json
-import os
-import shutil
-import subprocess
-import tempfile
 from dataclasses import dataclass
 
 from _comment_blocks import CommentBlock
+from _model_judge import GUARD_ENV, ask_judge
 
-GUARD_ENV = "CODING_STANDARDS_COMMENT_JUDGE"
-MODEL_ENV = "CODING_STANDARDS_JUDGE_MODEL"
-DEFAULT_MODEL = "sonnet"
-TIMEOUT_SECONDS = 120
+__all__ = ["GUARD_ENV", "Finding", "ask_judge", "build_prompt", "findings_from", "render"]
 
 RULES = """You are reviewing COMMENT PROSE in source code against a standard whose
 default is: write no comment.
@@ -95,59 +83,6 @@ def build_prompt(blocks: list[CommentBlock]) -> str:
         parts.append(block.code or "(end of file)")
         parts.append("")
     return "\n".join(parts)
-
-
-def _extract_json(text: str) -> dict | None:
-    start, end = text.find("{"), text.rfind("}")
-    if start < 0 or end <= start:
-        return None
-    try:
-        parsed = json.loads(text[start : end + 1])
-    except json.JSONDecodeError:
-        return None
-    return parsed if isinstance(parsed, dict) else None
-
-
-def _command(cli: str) -> list[str]:
-    """The judge invocation: one turn, no tools, no MCP, no hooks."""
-    return [
-        cli,
-        "-p",
-        "--model",
-        os.environ.get(MODEL_ENV) or DEFAULT_MODEL,
-        "--disallowedTools",
-        "*",
-        "--max-turns",
-        "1",
-        "--strict-mcp-config",
-        "--settings",
-        '{"hooks":{}}',
-    ]
-
-
-def ask_judge(prompt: str) -> dict | None:
-    """Run the separate model call. None on any failure — the judge fails open."""
-    cli = shutil.which("claude")
-    if not cli:
-        return None
-    env = dict(os.environ)
-    env[GUARD_ENV] = "running"
-    try:
-        with tempfile.TemporaryDirectory() as workdir:
-            proc = subprocess.run(
-                _command(cli),
-                input=prompt,
-                capture_output=True,
-                text=True,
-                timeout=TIMEOUT_SECONDS,
-                env=env,
-                cwd=workdir,
-            )
-    except (OSError, subprocess.SubprocessError):
-        return None
-    if proc.returncode != 0:
-        return None
-    return _extract_json(proc.stdout)
 
 
 def findings_from(answer: dict, blocks: list[CommentBlock]) -> list[Finding]:

@@ -30,7 +30,7 @@ src/
 - **Components:** `PascalCase`, domain-qualified — `<Domain>Card`, not bare `Card`. Generic names only inside `components/ui/`.
 - **Promotion:** start inside the route segment → promote to `components/` or `lib/` when a second route needs it.
 - **Barrels:** none — routes import what they need directly.
-- **Tests:** colocated (`*.test.tsx`) next to the file under test.
+- **Tests:** in `__tests__/` (`*.test.tsx`) inside the folder of the file under test.
 
 ## How the rules apply to this variant
 

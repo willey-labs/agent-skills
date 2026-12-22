@@ -51,6 +51,8 @@ Blocked at write time on TypeScript/JavaScript, Python, Go, C#, PHP, Java and Ko
 
 - `any` (TypeScript), `Any` (Python, Kotlin), `dynamic` (C#), `mixed` (PHP)
 - Hungarian notation
+- function names that end in a preposition (TS/JS)
+- new files that repeat their folder's name (TS/JS and Python)
 - functions with too many positional arguments
 - over-long functions and hybrid classes (TS/JS and Python)
 - swallowed errors and debugger calls
@@ -61,7 +63,7 @@ Blocked at write time on TypeScript/JavaScript, Python, Go, C#, PHP, Java and Ko
 
 Large files, print statements outside a program's entry point, commented-out code, filler comments and Go's `any`/`interface{}` get a warning instead of a block.
 
-The comment judge is optional. When enabled (`bootstrap.py --with-comment-judge`, or a yes at install), a separate model call checks the comments each turn adds, and the agent must delete or shorten the ones it rejects. It costs one short call per such turn, defaults to `sonnet` (`CODING_STANDARDS_JUDGE_MODEL` changes it), and a failed call never blocks the turn. `--without-comment-judge` removes it.
+The comment and name judges are optional. When enabled (`bootstrap.py --with-comment-judge`, or a yes at install), separate model calls check the comments and the names each turn adds, and the agent must fix the ones they reject. They cost up to two short calls per turn that wrote source files, default to `sonnet` (`CODING_STANDARDS_JUDGE_MODEL` changes it), and a failed call never blocks the turn. `--without-comment-judge` removes both.
 
 Context cost: before writing or reviewing code, the agent reads about 125 KB of rules once per session (SKILL.md, the eight common rule files and one framework file).
 

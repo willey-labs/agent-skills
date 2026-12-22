@@ -81,7 +81,7 @@ Return **ONLY valid JSON**:
   "worker": 3,
   "name": "failure-handling",
   "findings": [
-    { "rule": "EH-004", "file": "src/orders/orders.ts", "line": 12, "what": "sendReceipt() is never awaited, so a mail failure becomes an unhandled rejection", "fix": "Await it, or attach a handler that logs the failure" }
+    { "rule": "EH-004", "file": "src/orders/checkout.ts", "line": 12, "what": "sendReceipt() is never awaited, so a mail failure becomes an unhandled rejection", "fix": "Await it, or attach a handler that logs the failure" }
   ],
   "passed": ["EH-002", "FN-010"],
   "skipped": [ { "rule": "EH-003", "why": "no new operation that can fail" } ]

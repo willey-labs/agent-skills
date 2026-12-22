@@ -7,9 +7,12 @@ universal structural rules from references/common/structure.md:
 - ST-005:           junk-drawer filenames (utils.ts, helpers.py, common.go, ...)
                     AND junk-drawer folders (a source file under utils/helpers/common/misc).
 - ST-005 corollary: top-level mega-files (src/types.ts, src/constants.ts, ...).
+- NM-011:           a new TS/JS or Python file named like its own folder
+                    (`_folder_name_checks.py`, which also reads the content for
+                    framework markers).
 
-Path-only. Does not read file content. Runs for every language the rules
-cover (TS/JS, Python, Go, C#, Java/Kotlin, PHP, Ruby, Rust).
+The ST-005 checks are path-only and run for every language the rules cover
+(TS/JS, Python, Go, C#, Java/Kotlin, PHP, Ruby, Rust).
 
 Reads the PreToolUse JSON payload from stdin. Exits 2 with a stderr message
 to block when violations are found, exits 0 otherwise. Stdlib only.
@@ -31,6 +34,7 @@ from _exclusions import (  # noqa: E402
     is_excluded_path,
     read_structure_follows,
 )
+from _folder_name_checks import check_folder_name_repeated  # noqa: E402
 
 # ST-005 — junk-drawer filenames. Files named for *what they are* instead of
 # *what they do*. Everything ends up there because nothing has to.
@@ -168,11 +172,13 @@ def main() -> int:
     # never a rule toggle.
     violations = check_path_violations(file_path, sanctioned_folders_for(file_path))
     if not violations:
+        violations = check_folder_name_repeated(file_path, tool_input.get("content") or "")
+    if not violations:
         return 0
 
     header = (
         "coding-standards hook blocked this write — fix the path and try again.\n"
-        "See skills/coding-standards/references/common/structure.md (ST-005).\n"
+        "See skills/coding-standards/references/common/structure.md (ST-005) and naming.md (NM-011).\n"
     )
     sys.stderr.write(header + "\n".join(f"  - {v}" for v in violations) + "\n")
     return 2
