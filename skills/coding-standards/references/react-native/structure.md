@@ -3,7 +3,7 @@
 ## Builds on `common/structure.md`
 
 This file adds only what's specific to React Native and Expo (expo-router). The decomposition model —
-business → feature → sub-feature → unit, one job per file, front doors, Rule of Three, no junk drawers —
+business → feature → sub-feature → unit, one capability per file, front doors, Rule of Three, no junk drawers —
 lives in `common/structure.md`, loaded alongside this. Read that for how to organize the inside of any
 folder; this file is just the mobile specifics.
 
@@ -34,12 +34,14 @@ and have the route render that single component.
 
 ## Naming
 
-- **Files** — `kebab-case` (`get-records.ts`, `auth-store.ts`); capability folders `kebab-case`.
+- **Files** — `kebab-case` (`records.ts`, `auth-store.ts`); capability folders `kebab-case`.
 - **Components** — `PascalCase.tsx`, domain-qualified: `<Domain>List`, `<Domain>Card`, never bare `Card`.
-- **Hooks** — `use-kebab-case.ts`.
+- **Hooks** — `use-kebab-case.ts`, related hooks together (`use-orders.ts`).
 - **Logic** — `kebab-case.ts` named by its capability (`pricing.ts`), one file per capability.
-- **Server calls, schemas** — `verb-kebab-case.ts`.
-- **Co-located** — `<Name>.test.tsx`, `<name>.types.ts`, beside what they describe.
+- **Server calls** — `kebab-case.ts` named by the capability (`orders.ts` holds its queries and mutations).
+- **Schemas** — in the file that validates with them, until a second file needs them.
+- **Co-located** — `<Name>.test.tsx`, beside what it describes; types stay in the file they belong to
+  (ST-007).
 - **Generic names** (`Card`, `Modal`, `Button`, `List`) live only in the design-system folder
   (`components/ui/`), never inside a capability.
 

@@ -15,7 +15,7 @@ src/
   <entry>                  ← app entry point (browser bootstrap / CLI start), or the library's public entry
   <business>/
     <feature>/
-      <unit>.ts            ← one job each
+      <unit>.ts            ← one capability each
       index.ts             ← front door
     index.ts
 ```

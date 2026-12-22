@@ -2,7 +2,7 @@
 
 Instructions for agents editing this repo. `CLAUDE.md` is a symlink to this file.
 
-The repo ships two [Agent Skills](https://agentskills.io): `coding-standards` (code rules, enforced by write-time hooks) and `writing-standards` (document rules, delivered as a reminder injected on `SessionStart` and `UserPromptSubmit`).
+The repo ships two [Agent Skills](https://agentskills.io): `coding-standards` (code rules, enforced by write-time hooks) and `writing-standards` (document rules, delivered as a reminder injected on `SessionStart`).
 
 ## The skill's rules apply to this repo
 
@@ -69,7 +69,7 @@ Run the suite with the interpreter that has tree-sitter (the bootstrap venv): `h
 Test a single hook by piping a payload:
 
 ```bash
-echo '{"tool_name":"Write","tool_input":{"file_path":"/r/a.py","content":"def f(a,b,c,d): pass"}}' \
+echo '{"tool_name":"Write","tool_input":{"file_path":"/r/a.py","content":"def f(a,b,c,d,e): pass"}}' \
   | python3 hooks/block-py-violations.py   # exit 2, FN-005
 ```
 

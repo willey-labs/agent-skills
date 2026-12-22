@@ -14,11 +14,11 @@ as-is. Don't fight it, don't move it, don't re-document it. The outer shell is n
 
 The rule, everywhere:
 
-> Organize the inside by **Business → Feature → Sub-feature → Unit**. One file does one job. When a job
-> has interchangeable forms, define one shared interface and one file per form. Shared code rises only to
-> the lowest level that covers everything using it.
+> Organize the inside by **Business → Feature → Sub-feature → Unit**. One file holds one capability, whole:
+> its types, checks, logic and storage. Split a file for a reason you can name, never by default. Search
+> before writing, share at the second use, and place shared code at the lowest level that covers its users.
 
-The codes (ST-001…009) below are labels so reviews and tools can point at a rule.
+The codes (ST-001…010) below are labels so reviews and tools can point at a rule.
 
 ---
 
@@ -29,17 +29,18 @@ The codes (ST-001…009) below are labels so reviews and tools can point at a ru
 | **Business** | A top-level area of what the product does. |
 | **Feature** | One capability within a business. |
 | **Sub-feature** | A distinct piece within a feature — created only once **3** related files earn the folder (Rule of Three). |
-| **Unit** | One file, one job. The floor. |
+| **Unit** | One file, one capability. The floor. |
 
 Go a level deeper only when there's enough to justify it: one file never gets its own folder; one use
-never gets a `shared`.
+never gets a `shared`. A feature that fits in one file is one file, `<business>/<feature>.<ext>`.
 
-The shape, in the abstract:
+The shape of a feature that has outgrown one file:
 
 ```
 <business>/
+  <small-feature>.<ext>     ← fits in one file
   <feature>/
-    <unit>.<ext>            ← one job each
+    <unit>.<ext>            ← one capability each
     <sub-feature>/          ← only once 3 related files earn it
       <unit>.<ext>
       <entry>               ← front door
@@ -91,10 +92,14 @@ private.
   <entry>            ← the front door: the only thing others import
 ```
 
+A folder whose only content is one subfolder needs no front door: callers import from the subfolder's. Add one
+when a second subfolder or a source file joins it.
+
 The front door is a contract: insides change freely, the door stays stable. Without one, every file is
 implicitly public and nothing can be refactored safely.
 
-Single-file folder: callers may import it directly; add the front door when the second file arrives.
+Single-file folder: callers may import it directly; add the front door when a second source file arrives. A
+test file does not count.
 
 ---
 
@@ -115,23 +120,25 @@ every commit).
 
 ---
 
-## ST-004 — Don't share until proven; share at the lowest level that covers it
+## ST-004 — Search before you write; share at the second use
 
-Shared code is the most expensive code — a change to it changes every caller. Earn it:
+Two copies of one rule drift apart, and the bug gets fixed in only one of them.
 
-1. **First use** → write it where it's used.
-2. **Second use** → copying is allowed; two small copies beat a wrong abstraction.
-3. **Third use** → now extract it.
+1. **Before adding a function, type or constant**, search the project for one that already does the job. Look
+   by what it does, not only by the name you would give it: the verb and noun, their synonyms, the library
+   call it would make. Use what you find, or extend it when the meaning is the same.
+2. **First use** → write it where it's used.
+3. **Second use** → move it to a shared place and import it in both. Never copy it.
 
-When extracted, it rises only to the **lowest level that covers everything using it**: used by two features
-of one business → it lives at that business's level, not the global shared; used across businesses → only
-then the top-level `shared/`.
+Shared code lives at the **lowest level that covers everything using it**: used by two features of one
+business → that business's level; used across businesses → only then the top-level `shared/`. Name it by
+what it does (ST-005). Reach it through that folder's front door (ST-002).
 
-**Never start in `shared/`** — code written for callers that don't exist yet is the worst kind.
+**Share meaning, not looks.** Two pieces of code are the same when a change to the rule behind one must
+change the other. A tax rate and a discount rate that are both `0.1` today are two rules, so they stay
+apart. When a shared function would need a flag to serve its second caller, the two are different jobs.
 
-(Exception: stable external infrastructure — a third-party client, a library wrapper — may be shared at two
-users, because it won't diverge. Rule of Three guards against sharing *business logic* prematurely, not
-against reusing a fixed tool.)
+**Never start in `shared/`.** Code with one user stays in its feature, however reusable it looks.
 
 ---
 
@@ -172,30 +179,32 @@ Anything that exists *because of* a file lives *next to* it.
 <feature>/
   <unit>.<ext>
   <unit>.test.<ext>      ← beside the file it tests
-  <unit>.types.<ext>     ← feature-local types
 ```
+
+Types stay **inside** the file whose capability they describe, and other files import them from there. They get
+a file of their own only when that import cannot work: a circular import, or a client/server boundary. Name it
+after what it holds (`<unit>.types.<ext>`), never plain `types.<ext>`, which names a kind of code (ST-001).
 
 A separate top-level `tests/` tree mirroring the source is forbidden — it drifts from the code and gets
 forgotten. (Exception: whole-app end-to-end tests, which belong to no single file, live at the project root.)
 
 ---
 
-## ST-008 — One file, one job; grow by splitting, not by piling on
+## ST-008 — One file, one capability; split only for a reason
 
-Left unchecked, a file keeps absorbing jobs until it does everything.
+A file can hold too much, and a capability can be spread over too many files. Both are violations.
 
-**One file = one reason to change.** ST-005 governs a file's *name*; ST-008 governs its *scope*. A file
-can be perfectly named and still wrong — if one file parses input, calls an external service, *and* writes
-to storage, that's three jobs in one file.
+**A file's job is a capability, not a function and not a technical step.** The types, checks, logic and
+storage of one capability change together, so they start in one file named by that capability. Reading
+input, applying a rule and saving the result are steps of one job. Keep them as separate *functions*, each
+doing one thing (FN-002), in the same file.
 
-**A job is a capability, not a function.** The functions that read, compute and check the same thing change
-together, so they live in one file named by that capability. A function gets a file of its own only when no
-other function in the feature shares its capability.
+**Split when one of these holds**, and be able to say which:
 
-**Split when any of these holds** (check before adding to a file):
-
-- the file already does two or more unrelated things,
-- you're about to add a job to a file that already owns a different one,
+- the file holds two capabilities that change for different reasons,
+- the framework or the resolved layout requires a separate file (a route file, a controller, a client/server
+  boundary, one component per file),
+- another file needs one part of it and cannot import it from here (a circular import),
 - it carries **more than 10 behavioral top-level declarations** (functions / classes / methods — things
   that *do* something): that's the hard line for "does many jobs", and a write-time hook blocks on it,
 - it has grown past roughly **400 lines** — a softer nudge (a cohesive file can be long), warned but never
@@ -205,25 +214,30 @@ These thresholds are fixed by the standard; there is no per-project tuning. A da
 `const`/`type`/`enum`) carries zero *behavioral* declarations, so length alone never blocks it — the gate
 is "how many jobs", not "how big".
 
-**Then** move the new job into its own named file beside the original. Once 3 such siblings share a theme,
+"It might grow" and "it looks tidier" are not on the list.
+
+**Then** move one coherent part into its own named file beside the original. Once 3 such siblings share a theme,
 promote them to a sub-feature folder with its own front door (Rule of Three). Never create a folder for one
 file, or a sub-feature folder for symmetry.
 
 The promotion applies to **any** flat folder, however it grew — siblings created by splits, by extraction,
 or by plain accretion all count toward the same three. A split that leaves its folder holding a themed
 cluster of 3+ flat files has finished only half the job. Promotion is earned by **cohesion, not folder size** — the flat-sibling count is only a coarse backstop;
-3+ units sharing a theme have earned a sub-feature folder even in an otherwise small folder.
+3+ units sharing a theme have earned a sub-feature folder even in an otherwise small folder. Merge first: siblings
+that are really one capability become one file, not a folder.
 
-**Splitting to beat the counter is not decomposition — it's scatter, and fails ST-008 worse than the
-original.** A split is valid only when each file is one genuine job that stands on its own. Three scatter
-signals, all violations:
+**A split without a reason is scatter, and fails ST-008 worse than the original.** A split is valid only
+when each file stands on its own. Four scatter signals, all violations:
 
 - **Fragments that only make sense together** — pieces carved purely to drop the declaration count,
   unreadable apart. The count improved; cohesion got worse.
 - **A copy of a sibling's machinery** — a split reproducing logic another feature already has (see DP-007).
   That multiplies duplication across more files, each individually passing the count.
 - **One function per file** — sibling files that each hold a single function of the same capability,
-  named after that function. Merge them into the capability's file.
+  named after that function, including one hook or one server call per file. Merge them into the
+  capability's file.
+- **One technical step per file** — a small capability cut into types, input, service and storage files that
+  only import each other. Merge them.
 
 So the remedy for a decl-count block is a **cohesive** split — or, when the file is genuinely one job the
 column-0 proxy miscounts (e.g. a thin feature router that is many small route registrations = one routing
@@ -231,32 +245,33 @@ job), a **recorded exemption** in `.coding-standards-ignore` with a one-line rea
 `references/fix-plan.md`). Never a cosmetic scatter.
 
 ```
-# Before — one file, three jobs
-<feature>/
-  <feature>.<ext>        ← parses input + calls a service + writes storage
+# Scatter — one small capability, six files
+<business>/refunds/
+  refund.types.<ext>
+  validate-refund.<ext>
+  calculate-refund.<ext>
+  save-refund.<ext>
+  refund-service.<ext>
   <entry>
-
-# After — one capability per file, same front door
-<feature>/
-  input.<ext>            ← parsing and validating what comes in
-  <feature>.<ext>        ← coordinates the steps
-  storage.<ext>          ← reading and writing records
-  <entry>
-
-# Scatter — one function per file
-<feature>/
-  format-price.<ext>
-  round-price.<ext>
-  convert-price.<ext>
 
 # Merged — one capability, one file
-<feature>/
-  pricing.<ext>          ← format, round, convert
+<business>/
+  refunds.<ext>          ← types, validation, calculation, storage
+
+# Overloaded — one file, two capabilities that change for different reasons
+<business>/
+  refunds.<ext>          ← issuing refunds + building the monthly refund report
+
+# Split — one capability per file
+<business>/refunds/
+  refunds.<ext>          ← issuing refunds
+  refund-report.<ext>    ← the monthly report
+  <entry>
 ```
 
-**Variants split differently.** When a job has interchangeable forms, don't grow one file with branches —
-define **one shared interface plus one file per form**, and select the right one at runtime. A new form is
-then one new file; nothing else changes.
+**Variants.** When a job has interchangeable forms, give them one shared interface (DP-002). Two small forms
+share one file with that interface. At the third form, or once one form needs its own helpers or types, use
+**one file for the interface plus one file per form**. A new form is then one new file.
 
 ```
 <feature>/<forms>/
@@ -327,10 +342,11 @@ Naming & filing
   □ Generic names (Card, Modal, Repository<T>) only in the shared/design-system layer
 
 File scope (ST-008)
-  □ No file does two or more unrelated jobs
-  □ No capability scattered one function per file — its functions share one file named by the capability
-  □ Oversized files split into named siblings
-  □ Variants split into one-interface + one-file-each, not branches in one file
+  □ No file holds two capabilities that change for different reasons
+  □ No capability scattered over files by function or by technical step — it shares one file named by the capability
+  □ Every split has a named reason: a second capability, a framework requirement, a circular import, or a size limit
+  □ Types sit in the file they describe; no file is named plain `types`
+  □ Variants share one interface; two small ones share a file, three or more get a file each
   □ Sub-feature folders earned by 3+ related files, not made for symmetry
   □ No 3+ themed siblings left flat — once they earn the folder, promote them (same Rule of Three, other direction)
   □ Nested sub-feature folders build on their parent (import its front door, are part-of it) — a nested peer that reimplements the parent is misfiled (ST-009)
@@ -340,6 +356,7 @@ Boundaries & sharing
   □ Imports name what they bring in — no star or dot imports (ST-010)
   □ Each multi-file folder has one front door
   □ No import reaches past a folder's front door
-  □ Nothing shared before its third user; shared code sits at the lowest covering level
-  □ Tests/types/styles sit beside what they describe
+  □ Nothing new repeats code the project already has (ST-004)
+  □ Logic with two users is shared, at the lowest covering level; code with one user stays in its feature
+  □ Tests and styles sit beside what they describe
 ```

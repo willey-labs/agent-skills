@@ -73,6 +73,7 @@ def run_in(home: Path, venv: str, script: str, *args: str) -> subprocess.Complet
             "HOME": str(home),
             "XDG_DATA_HOME": str(home / "data"),
             "CODING_STANDARDS_VENV": venv,
+            "CODING_STANDARDS_NO_UPDATE_CHECK": "1",
         },
     )
 

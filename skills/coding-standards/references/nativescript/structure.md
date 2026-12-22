@@ -3,8 +3,8 @@
 ## Builds on `common/structure.md`
 
 This file adds only what's specific to NativeScript (JavaScript/TypeScript native mobile). The
-decomposition model — business → feature → sub-feature → unit, one job per file, variants as
-one-interface-per-form, every ST rule — lives in `common/structure.md`, loaded alongside this. Read that
+decomposition model — business → feature → sub-feature → unit, one capability per file,
+every ST rule — lives in `common/structure.md`, loaded alongside this. Read that
 first; this file is just the NativeScript specifics.
 
 ## Outer shell

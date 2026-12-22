@@ -1,132 +1,96 @@
 # Orchestrator pipeline
 
-The full protocol for the **orchestrator** execution shape. You arrive here from SKILL.md Step 5 — the task is a new feature, a 2+-file change, a diff/PR review, or the user picked "Multiple agents" / invoked `/coding-standards`. Read this file fully before dispatching Worker 1.
+The full protocol for work that uses subagents: the after-write review, a large Review, and Fix mode. You arrive here from SKILL.md Step 5. Read this file fully before dispatching anything.
 
 > **Paths in this file** (`workers/…`, `hooks/…`, `references/…`) are relative to the **skill root** — the directory that holds `SKILL.md`, one level up from this `references/` folder.
 
 ## Contents
 
-- [The orchestrator's job](#the-orchestrators-job)
-- [Worker roster](#worker-roster)
-- [Pipeline shape](#pipeline-shape)
-- [How to dispatch a worker](#how-to-dispatch-a-worker)
-- [After all workers complete — Write mode](#after-all-workers-complete-write-mode)
-- [After all workers complete — Review mode](#after-all-workers-complete-review-mode)
-- [Fix mode (`MODE: fix`)](#fix-mode-mode-fix)
-- [Tell the user what happened](#tell-the-user-what-happened)
+- [Who does what](#who-does-what)
+- [The three reviewers](#the-three-reviewers)
+- [Dispatching the reviewers](#dispatching-the-reviewers)
+- [After-write review (Write mode)](#after-write-review-write-mode)
+- [Review mode](#review-mode)
+- [Fix mode (`MODE: fix`)](#fix-mode-mode-fix--apply-review-findings-at-scale)
 - [Pipeline invariants](#pipeline-invariants)
 
-## The orchestrator's job
+## Who does what
 
-You (the main agent) are now the **orchestrator**. You do not apply rules yourself; you coordinate three sequential workers. Workers never write to disk — you do the final Write at the end, so the hooks run on the final, complete code (not on Worker 1's placeholder bodies or Worker 2's error-handling-free draft). This is a **process invariant, not a platform guarantee**: a `general-purpose` subagent inherits the project's `Write|Edit` PreToolUse hooks and *could* write if it ignored its brief, so the briefs forbid it (`Output JSON only`). If a worker writes prematurely, the hook simply blocks the incomplete code and you re-dispatch. If your host lets you restrict a subagent's tools, dispatch the workers without `Write`/`Edit`/`MultiEdit` to enforce this structurally.
+You, the main agent, write all the code and make every fix. The three workers are **reviewers**: they read finished code, each through its own rules, and return findings as JSON. They run **at the same time** and never see each other's findings, which is safe because none of them changes a file.
 
-## Worker roster
+A `general-purpose` subagent *could* write to disk if it ignored its brief. If your host lets you restrict a subagent's tools, dispatch the reviewers without `Write`/`Edit`/`MultiEdit`.
+
+## The three reviewers
 
 | Worker | Owns | Brief file |
 |---|---|---|
 | **Worker 1 — Structure & Architecture** | ST-*, OD-001, OD-002, OD-004, OD-005, DP-001 to DP-005, DP-007, `<framework>/structure.md` | `workers/worker-1-structure.md` |
-| **Worker 2 — Code Quality (line level)** | FN-001 to FN-009, NM-*, OD-003, OD-006, FMT-* | `workers/worker-2-quality.md` |
+| **Worker 2 — Code Quality** | FN-001 to FN-009, FN-011, NM-*, OD-003, OD-006, FMT-*, CM-* | `workers/worker-2-quality.md` |
 | **Worker 3 — Failure Handling** | EH-*, FN-010 | `workers/worker-3-failure.md` |
 
-DP-006 (KISS) is a per-worker lens. **DP-007 (DRY) is owned by Worker 1 at module/cross-feature scale** (its function-level twin FN-011 stays Worker 2's). Worker 1 also owns ST-009. FN-012 ("rewrite the draft, don't ship it") stays a shared lens. (FN-010, the idiomatic-failure-mechanism rule, is Worker 3's, not cross-cutting.)
+DP-006 (KISS) is a lens each reviewer applies at its own scale. FN-012 (rewrite the draft) belongs to whoever writes the code. Repeats inside a file are Worker 2's (FN-011); repeats across files are Worker 1's (DP-007).
 
-## Pipeline shape
+## Dispatching the reviewers
 
-**Write mode:**
-```
-User task
-  → Worker 1 outputs file skeletons (paths, imports, signatures, placeholder bodies)
-  → Worker 2 outputs files with function bodies, names, formatting, Demeter fixes
-  → Worker 3 outputs final files with error boundaries, async safety, idiomatic failure
-  → Orchestrator writes files (one Write call per file; hooks fire here on final code)
-```
+1. **Build one prompt per reviewer**: the full body of its brief, then this block.
+   ```
+   === INPUT ===
+   TASK: <the user's task, verbatim>
+   SKILL_DIR: <absolute path of the installed skill root, e.g. /home/me/.claude/skills/coding-standards>
+   FRAMEWORK: <detected framework key from SKILL.md Step 3>
+   STRUCTURE: <resolved structure from SKILL.md Step 4 — Worker 1 only>
+   STRUCTURE_MAP: <the confirmed map, when one was built — Worker 1 only>
+   SCOPE: changes | files
+   CHANGES: <SCOPE changes: one line per file — path, then its changed line ranges or "new file">
+   FILES: <SCOPE files: one path per line>
+   ```
+   `SKILL_DIR` is mandatory. The reviewer runs in the user's project, where the references do not exist; without the path it reviews from memory. A `STRUCTURE` naming `structures/<name>.md` resolves to `<SKILL_DIR>/references/<framework>/structures/<name>.md`.
+   Drop files excluded by `hooks/_exclusions.py` before you build the list.
+2. **Send all three `Agent` calls in one message**, each with `subagent_type: "general-purpose"` and `description: "coding-standards reviewer <N>"`.
+3. **Wait for all three.** Edit nothing in between, so every line number still points at the code the reviewers read.
+4. **Validate each result.** It parses as JSON; every finding cites a rule that reviewer owns and carries `file`, `line`, `what` and `fix`; every owned rule appears in `findings`, `passed` or `skipped`; Worker 1 includes `framework_coverage`. A result that fails goes back once, naming the problem. If it fails again, check that reviewer's rules yourself.
 
-**Review mode:**
-```
-User task (diff/PR/file)
-  → Phase 0 (Comprehend): orchestrator builds the structure map (references/structure-map.md) over the
-    tree, confirms it with the user once (large reviews), persists it. Skipped below the scope threshold.
-  → Worker 1 (Structure) — receives the MAP; reports structural findings as deltas against it + its rules
-  → Worker 2 (Quality) → Worker 3 (Failure)
-  → Orchestrator runs hooks/review-files.py --json over the file set (deterministic pass, runs LAST)
-  → Orchestrator merges all worker findings + linter findings, orders by file then rule, presents unified report
-```
+If you keep a task list, the three reviewers are one item.
 
-## How to dispatch a worker
+## After-write review (Write mode)
 
-For each worker N in {1, 2, 3}:
+Runs once you have finished the whole task per SKILL.md → Write, when any of these holds:
 
-1. **Read the brief**: `workers/worker-N-<name>.md`. The frontmatter tells you `owns_rules`, `applies_as_lens`, `must_not_touch`. The body is the prompt template.
-2. **Construct the dispatch prompt** by combining:
-   - The full body of the worker's brief file
-   - A trailing block:
-     ```
-     === INPUT ===
-     TASK: <user's original task verbatim>
-     SKILL_DIR: <absolute path to the installed skill root — substitute the real path, e.g. /home/me/.claude/skills/coding-standards>
-     FRAMEWORK: <detected framework key from SKILL.md Step 3>
-     STRUCTURE: <resolved structure from SKILL.md Step 4 — the chosen structures/<name>.md, the project's .coding-standards-structure custom layout, or the framework default structure.md>
-     STRUCTURE_MAP: <the comprehension map from Phase 0 — the confirmed B→F→SF→U model + relationship deltas; omitted below the scope threshold>
-     EXISTING_CODE: <write mode only. Full text of the 2-3 existing files nearest the write target>
-     MODE: write | review
-     WORKER_<N-1>_OUTPUT: <previous worker's JSON, omit for Worker 1>
-     ```
-   - **`SKILL_DIR` is mandatory and load-bearing.** The worker is a fresh `general-purpose` subagent
-     cwd'd in the *user's* project; on a global install the references live under
-     `~/.claude/skills/coding-standards/`, not the project. Substitute the real absolute path you were
-     invoked from (the directory containing this skill's `SKILL.md`). Every "References to load" path in a
-     brief resolves against it: `<SKILL_DIR>/references/common/structure.md`. A `STRUCTURE` value naming
-     `structures/<name>.md` likewise resolves to `<SKILL_DIR>/references/<framework>/structures/<name>.md`.
-     Without it the worker cannot load the worked examples the review depends on and silently reviews from
-     memory — the exact thin-review failure step 5 rejects.
-   - When Phase 0 produced a map, include `STRUCTURE_MAP`. Workers treat it as the intended shape: a
-     file's placement, a folder's promotion, a feature's duplication are judged against the map, not
-     re-derived per file.
-   - **`EXISTING_CODE` is mandatory in write mode.** Pass the **full text** of the 2-3 closest existing
-     files: those in the destination folder, else the nearest feature in the same language and framework.
-     They carry what the rules leave open (naming vocabulary, module entry style, import order, domain
-     error types). Precedence, restated in every brief: **a rule beats the project's convention; the
-     project's convention beats the worker's default.** An existing file that breaks a rule stays as it
-     is; a write task never reorganizes existing files. Pass `EXISTING_CODE: none (new area)` when
-     nothing comparable exists. Omit the field in review mode.
-3. **Call the `Agent` tool** with:
-   - `subagent_type: "general-purpose"`
-   - `description: "coding-standards worker <N>"`
-   - `prompt`: the constructed prompt
-4. **Parse the worker's JSON output.** If parsing fails:
-   - Retry once with a clarifying message: "Your previous response was not valid JSON. Return ONLY the JSON object specified in the brief."
-   - If still failing, fall back to inline (load all references yourself, do the work, write files).
-5. **Validate the output**:
-   - **Write mode — coverage, then lane.** Every enumerable owned rule appears in exactly one of `applied` / `already_met` / `not_applicable`: **reject and re-dispatch a write that drops one**, the same bar review mode holds. Worker 1's framework rules are not enumerable, so require one `framework_coverage` line instead (e.g. `"nextjs/structure: placement follows feature-first"`). Then check the lane: the worker only modified files it had authority over (`must_not_touch`); its `changes_made` / `decisions` / `error_handling_added` cite a rule code it owns; it introduced no abstractions outside its rule list (no new Strategy patterns from Worker 2; no new layers from Worker 3).
-   - **Review mode:** every owned **enumerable `common/` rule** (each `ST-*`, `OD-*`, etc. the worker owns) appears in exactly one of `findings` / `passed` / `skipped` — **reject (and re-dispatch) a review that silently drops one**, since that is the thin-review failure mode. Worker 1 additionally owns the framework structure rules (`<framework>/*`), which aren't a fixed enumerable list — so for those require a single **framework-coverage line** in `passed`/`skipped` stating the structure file was checked against the resolved layout (e.g. `"nextjs/structure: checked against feature-first — placement conforms"`), not a per-rule enumeration. Each `findings` entry cites a rule and carries `file`, `line`, and a concrete `fix` (no severity — every finding is a violation to fix).
-6. **If validation fails**, redispatch the worker with the specific violation noted. After one retry, fall back to inline.
+- the task changed **more than 10 files**, counted after writing, tests included;
+- the user passed `--thorough` or picked "Multiple agents".
 
-> **TodoWrite (only if you seeded a list in SKILL.md Step 6):** mark worker N `in_progress` as you dispatch it and `completed` once its output validates (step 5 above). Tick the bracketing items the same way — the final write-and-hooks (Write mode), or the linter pass and merge-and-present (Review mode, where the linter runs *after* the three workers) — as you reach each. If you didn't seed a list (TodoWrite unavailable, or inline single-file work), ignore this.
+1. **Collect the changes.** List every file the task created or edited, with its changed line ranges. Work from your own edits: the working tree can hold changes that were there before you started, and those are out of scope.
+2. **Dispatch the three reviewers** with `SCOPE: changes`.
+3. **Merge.** Join findings that describe the same problem. Drop findings outside the changed lines, except a folder shape the change created and code elsewhere that repeats what the change added.
+4. **Check each finding against the code before acting on it.** Reviewers get things wrong. Reject a finding when the rule does not break there, and keep a one-line reason.
+5. **Settle clashes.** When two findings pull apart:
+   1. do both if they fit together;
+   2. otherwise keep the fix that preserves behaviour and passes the hooks;
+   3. if both do, take the simpler one that follows the rules (DP-006).
 
-## After all workers complete (Write mode)
+   Ask the user only when the choice changes what the product does.
+6. **Fix in this order:** structure, then failure handling, then names and formatting. Earlier fixes move code, so re-read the current code before each later finding and skip the ones already resolved.
+7. **Run `python3 <skill-dir>/hooks/review-files.py` over the changed files**, plus the project's own tests and linter for the parts you touched. Fix what they report.
+8. **Stop after one round.** Do not send the fixes back to the reviewers.
+9. **Report** in a few lines: how many findings were fixed, and each one rejected or dropped with its reason. This review writes no report file.
 
-7. **Take Worker 3's `files` object.** For each `path → content`:
-   - If file does not exist: call `Write` with the content.
-   - If file exists: read it, compute the minimal edit, call `Edit`. (For new code, Write is almost always the right call.)
-8. **The hooks fire here**, on the final content, exactly once per file. If a hook blocks, the orchestrator must:
-   - Read the hook's stderr message.
-   - Identify which worker should have caught the violation.
-   - Redispatch that worker with the hook's feedback included.
-   - Retry the Write.
-   - If retry fails twice, surface the error to the user with the hook's diagnostic.
-9. **Migration offer (messy/custom project).** If Worker 1 returned a non-empty `existing_mismatches` array, do **not** reorganize those files — that's out of scope for the task. After writing the new files, surface a single line: `N existing files don't match {structure} — want a separate migration pass?` and let the user opt in.
+When existing files don't match the resolved structure, leave them alone and say so in one line: `N existing files don't match {structure} — want a separate migration pass?`
 
-## After all workers complete (Review mode)
+## Review mode
 
-7. **Run `hooks/review-files.py --json`** over the file set now — *after* the three workers, as the final deterministic pass. Every finding it returns is a violation to fix: the *existence* of the finding is deterministic and never re-litigated (an `any` is an `any`). For the ST-008 decl-count block, the *remedy* is the reviewer's judgement — a cohesive split, OR a recorded exemption (`.coding-standards-ignore` + reason, logged `accepted`) when the file is one cohesive job the proxy miscounts. A split that creates scatter or copies a sibling's machinery is itself an ST-008 + DP-007 violation, not a fix.
-8. **Merge** every worker's `findings` array + the linter findings. **Dedupe** by `(file, line, rule)` — when a worker finding and a linter finding collide, keep one. Then **order by file, then rule code** — there are no severity tiers; every finding is a violation to fix. The workers' `passed` / `skipped` arrays are the **coverage proof** — use them to state which rules were checked and clean, so the report is visibly comprehensive rather than a short list of hits.
-9. **Write the report file**, then **present** it to the user as a structured PASS/FAIL table — in full at or below the scope threshold; above it, trim chat to the shape defined in `references/review-report.md` (the file keeps everything). Cite rule codes. Do not editorialize. The report file — path, timestamped name, gitignore handling, the mandatory self-describing `Structure baseline` field, and the Markdown shape — is specified in `references/review-report.md`. End by telling the user the report path.
-10. **Verify the structure baseline.** Run `python3 <skill-dir>/hooks/check-review-report.py <report.md>` (pass `--root <sub-project>` in a monorepo). Exit `2` means the report asserts a structure with no `.coding-standards-structure` on disk — `STRUCTURE_MAP` was supposed to be built and recorded before Worker 1 (see the Step 7a invariant); resolve + record it and rewrite the report before reporting done. Exit `1` is a declared skip — surface the reason. This is the deterministic back-stop: the pipeline cannot report a grounded structural review while the baseline it names doesn't exist.
+For a review of more than 10 files, `--thorough`, or "Multiple agents". Reviewing changes no code.
+
+1. **Build the structure map** (`references/structure-map.md`) over the tree and confirm it with the user once, under the conditions in SKILL.md Step 7a. It has to exist before dispatch because Worker 1 checks against it.
+2. **Dispatch the three reviewers** with `SCOPE: files` and the files under review.
+3. **Run `hooks/review-files.py --json`** over the same files once the reviewers are back. The *existence* of a linter finding is never re-litigated. For the ST-008 declaration count, the *remedy* is a judgement: a cohesive split, or a recorded exemption (`.coding-standards-ignore` with a reason, logged `accepted`) when the file is one cohesive job the count gets wrong. A split that scatters one capability or copies another file's code is itself an ST-008 or DP-007 violation.
+4. **Merge** the reviewers' findings with the linter's. Check each reviewer finding against the code and drop the wrong ones. Keep one of any pair that shares file, line and rule. When two fixes clash, settle it as in step 5 of the after-write review and write the chosen fix. Order by file, then line, then rule. Use `passed` and `skipped` to state coverage.
+5. **Write the report file and present it.** `references/review-report.md` defines the path, the shape, the mandatory `Structure baseline` field, and how to trim the chat output above the scope threshold. End with the report path.
+6. **Verify the structure baseline.** Run `python3 <skill-dir>/hooks/check-review-report.py <report.md>` (with `--root <sub-project>` in a monorepo). Exit `2` means the report names a structure with no `.coding-standards-structure` on disk: resolve and record it, then rewrite the report. Exit `1` is a declared skip; tell the user the reason.
 
 ## Fix mode (`MODE: fix`) — apply review findings at scale
 
 Fix mode applies an existing review's findings across many files. It does **not**
-run the Worker 1→2→3 sequence — the unit of independent work is a *file*, not a rule
+dispatch the three reviewers — the unit of independent work is a *file*, not a rule
 domain — so it **fans out one fix-agent per file**. This is the path that scales: a
 large finding set *triggers* fan-out instead of overflowing one context.
 
@@ -158,14 +122,16 @@ numbers — counted over the whole report — to trim its chat output (see
 
 2. **Partition findings:**
    - **STRUCTURAL / cross-file** — ST-002 (barrels/`index`), ST-003 (deep imports),
-     ST-008 (file splits), moves/renames. These have ordering dependencies.
-   - **FILE-LOCAL** — FN-*, NM-*, EH-*, FMT-*, OD-003. Independent per file.
+     ST-008 (file splits and merges), ST-004 / DP-007 (repeats across files),
+     moves/renames. These have ordering dependencies.
+   - **FILE-LOCAL** — FN-*, NM-*, EH-*, FMT-*, CM-*, OD-003, OD-006. Independent per file.
 
 3. **Phase A — structural, coordinated.** Do these yourself (orchestrator), in order,
    because later steps depend on earlier ones:
    a. create/extend barrel `index` files (ST-002);
    b. rewrite deep imports to the new public entries (ST-003);
-   c. apply ST-008 splits (create named sibling files, move declarations);
+   c. apply ST-008 splits and merges, and move repeated logic to its shared home
+      (create or join files, move declarations, update every import);
    d. **re-check each folder the splits added files to:** if 3+ flat siblings now
       share a theme, the folder has earned a sub-feature promotion (ST-008's Rule
       of Three) that is **not** in the ledger — record it as a *promotion
@@ -220,8 +186,8 @@ and resume mechanics live in `references/fix-plan.md`; this is the orchestration
 1. **Build the plan.** Build the ledger and partition exactly as in Single-pass fix steps
    1–2, then group into milestones:
    - **M1 — structural** (only when structural findings exist): every ST-002 /
-     ST-003 / ST-008 / move-rename finding, in the Phase-A order (barrels →
-     deep-import rewrites → ST-008 splits). M1 is derived from the structure map's
+     ST-003 / ST-004 / ST-008 / DP-007 / move-rename finding, in the Phase-A order
+     (barrels → deep-import rewrites → splits, merges and shared moves). M1 is derived from the structure map's
      relationship deltas as well as the report's ST-* findings — de-nest a misfiled
      peer (ST-009), consolidate a split feature (ST-001), route duplicate machinery to
      its shared home (DP-007), promote a themed cluster (ST-008). The map is read from
@@ -288,35 +254,12 @@ yourself in batches, one file at a time, still driven by the ledger — and by t
 file when milestone-driven — and report the same way. Announce that fan-out is
 unavailable in this host.
 
-## Tell the user what happened
-
-After the pipeline completes, summarize:
-
-```
-Worker 1 (Structure):
-  - Placed 2 files per ST-001 capability layout
-  - Designed <entity> as a data structure (OD-002)
-  - Wired DI per DP-005 — <service> depends on a <gateway> interface
-
-Worker 2 (Quality):
-  - Renamed 4 placeholders to intent-revealing names (NM-001)
-  - Extracted 30-line function into 3 helpers (FN-001)
-  - Fixed 1 Demeter chain (OD-003)
-
-Worker 3 (Failure):
-  - Added EH-002 boundary translation around the external SDK call
-  - Awaited 1 floating Promise (EH-004)
-
-Files written: <list>. Hooks passed.
-```
-
 ## Pipeline invariants
 
-- **Workers never call `Write`/`Edit`.** They emit code as JSON values. Only you (the orchestrator) write to disk.
-- **Hooks fire on the orchestrator's final Write** per file, after Worker 3 — because workers emit JSON, not disk writes (a process invariant; see "The orchestrator's job" above). If a worker writes prematurely, the hook blocks the incomplete code and you re-dispatch.
-- **No worker can modify rules outside its `owns_rules` list.** Validate before accepting output.
-- **No retries past 2.** If a worker fails twice, fall back to inline.
-- **Sequential, not parallel.** Worker N's output is Worker N+1's input. Do not dispatch Worker 2 before Worker 1 completes.
+- **Only the main agent writes to disk.** Reviewers return findings and fix-agents return file content, both as JSON.
+- **Reviewers run at the same time, after the code is finished.** No reviewer receives another's findings.
+- **One review round per write task.**
+- **One retry per subagent.** After a second bad result, do that part yourself.
 - **Fix mode fans out by file, not by rule domain.** One fix-agent per file, each
   given only that file's content + its findings. Structural (cross-file) fixes run
   first, coordinated by the orchestrator; file-local fixes fan out in parallel.

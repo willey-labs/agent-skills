@@ -3,7 +3,7 @@
 ## Builds on `common/structure.md`
 
 This file adds only what's specific to NestJS. The decomposition model — business → feature →
-sub-feature → unit, one job per file, front doors, Rule of Three, no junk drawers — lives in
+sub-feature → unit, one capability per file, front doors, Rule of Three, no junk drawers — lives in
 `common/structure.md`, loaded alongside this. Read that first; the rules below are the Nest-specific bits.
 
 ## Outer shell
@@ -12,7 +12,7 @@ NestJS is module-per-feature: one folder = one module = one feature. The top fol
 yours to name, so business folders go straight at the top (`src/<business>/<feature>/`), each owning its
 own `*.module.ts`. The only fixed entries are `main.ts` (bootstrap) and `app.module.ts` (composition
 root). Don't carve out top-level `controllers/`, `services/`, or `repositories/` — that spreads one
-feature across six folders. Cross-cutting infrastructure used by 3+ features lives in `shared/`
+feature across six folders. Code that 2+ features use lives in `shared/`
 (`common/structure.md`, ST-004).
 
 ## Naming
@@ -25,7 +25,7 @@ Inside a feature, files use **kebab-case with Nest's layer suffix**; the class i
 - `<verb>-<noun>.dto.ts` → `class <Verb><Noun>Dto`
 - `<noun>.entity.ts` → `class <Noun>`
 - Same-kind plurals get a folder once 3 earn it (`dto/`, `entities/`, `guards/`, `strategies/`); a lone
-  one stays a single file beside its module (`common/structure.md`, ST-004).
+  one stays a single file beside its module (`common/structure.md`, ST-008).
 - Generic names (`Card`, `Repository<T>`, `BaseEntity`) only in `shared/`, never inside a feature
   (`common/structure.md`, ST-006).
 
@@ -42,7 +42,8 @@ features import through `index.ts` and never reach past it (`common/structure.md
 ## NestJS specifics
 
 - **Each layer is its own file with the matching suffix**. Controller, service, and entity are
-  separate files, not one `<feature>.ts` doing all three — the suffix *is* the one-job-per-file boundary.
+  separate files because Nest's conventions and generators expect them. Inside a layer, group by capability:
+  one service holds the feature's related use cases, and types stay in the file that uses them.
 
 - **HTTP in controllers, orchestration in services, domain on entities**. A controller binds the
   route, validates the DTO, returns a status — no DB calls, no business rules. A service coordinates

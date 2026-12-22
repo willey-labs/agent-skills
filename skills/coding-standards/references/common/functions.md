@@ -181,6 +181,8 @@ Duplication is the root of subtle bugs. When the same logic appears in many plac
 - A constant value (timeout, retry count, URL) appearing in multiple files — extract a single source.
 - The same business rule expressed in two layers (database constraint + application validator + UI check) — pick one authoritative layer and derive the rest.
 
+**Before writing a function**, search the project for one that already does the job, and use or extend it (ST-004).
+
 **Caveat:** *accidental* repetition that just happens to look the same is not duplication. Two unrelated rules that share a value today may diverge tomorrow. DRY is about shared *knowledge*, not shared *characters*.
 
 ---

@@ -3,7 +3,7 @@
 ## Builds on `common/structure.md`
 
 This file adds only what's specific to Next.js (App Router). The decomposition model — business →
-feature → sub-feature → unit, one job per file, variants as one-interface-per-form, all the ST rules —
+feature → sub-feature → unit, one capability per file, all the ST rules —
 lives in `common/structure.md`, loaded alongside this. Read that for how to organize the inside of any
 folder; this file is just the Next.js specifics.
 
@@ -23,10 +23,15 @@ Pick the one the team uses and follow it. Whichever shell is picked, the inside 
 ## Naming
 
 - **Components** — `PascalCase.tsx`, domain-qualified: `<Domain>Card`, never bare `Card`.
-- **Hooks** — `use-kebab-case.ts`.
+- **Hooks** — `use-kebab-case.ts`, related hooks together (`use-orders.ts` holds the list, detail and filter
+  hooks).
 - **Logic** — `kebab-case.ts` named by its capability (`pricing.ts`), one file per capability.
-- **Server calls, schemas** — `verb-kebab-case.ts`.
-- **Co-located** — `<name>.test.tsx`, `<name>.types.ts`, `<name>.stories.tsx`, beside what they describe.
+- **Server calls** — `kebab-case.ts` named by the capability (`orders.ts` holds its queries and actions). Split
+  only where Next.js requires it: a `'use server'` file exports async functions only, and server-only code stays
+  out of files a client component imports.
+- **Schemas** — in the file that validates with them, until a second file needs them.
+- **Co-located** — `<name>.test.tsx`, `<name>.stories.tsx`, beside what they describe; types stay in the file they belong to
+  (ST-007).
 - **Generic names** (`Card`, `Modal`, `Button`) live only in the design-system folder (`shared/ui/` or
   `components/ui/`), never inside a feature.
 

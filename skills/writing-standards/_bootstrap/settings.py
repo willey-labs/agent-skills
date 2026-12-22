@@ -20,7 +20,7 @@ from .paths import HOOKS_DIR, command_path, shell_quote
 
 INJECT_SCRIPT = "inject-writing-standards.py"
 INTERPRETER = "python3"
-SESSION_START_MATCHER = "startup"
+SESSION_START_MATCHER = "startup|clear|compact"
 # The one fail-open form sh, Git Bash and PowerShell all honour.
 FAIL_OPEN = "; exit 0"
 
@@ -37,8 +37,7 @@ def _command(scope: str) -> str:
 
 
 def build_session_start_entry(scope: str) -> dict:
-    """SessionStart entry — matcher `startup` (verified matcher value for a new
-    session). stdout → Claude context; the reminder rides in at session boot."""
+    """SessionStart entry; the hook's stdout is added to Claude's context."""
     return {
         "matcher": SESSION_START_MATCHER,
         "hooks": [{"type": "command", "command": _command(scope)}],
@@ -46,10 +45,8 @@ def build_session_start_entry(scope: str) -> dict:
 
 
 def build_userprompt_entry(scope: str) -> dict:
-    """UserPromptSubmit entry — no matcher (the event ignores one; it fires on
-    every prompt). stdout → Claude context, so the reminder rides every turn.
-    Guarded to exit 0: a command that cannot start exits 2, which on this event
-    erases the prompt."""
+    """UserPromptSubmit entry, no matcher; guarded to exit 0 because a command that
+    cannot start exits 2, which erases the prompt."""
     return {"hooks": [{"type": "command", "command": f"{_command(scope)}{FAIL_OPEN}"}]}
 
 
@@ -62,6 +59,34 @@ def is_our_entry(entry: dict) -> bool:
     if not hooks:
         return False
     return all(INJECT_SCRIPT in (hook or {}).get("command", "") for hook in hooks)
+
+
+def _what_runs(entry: dict) -> tuple[str | None, list[str]]:
+    """An entry's matcher and commands; a user's own keys, such as a timeout, are not compared."""
+    return entry.get("matcher"), [(hook or {}).get("command", "") for hook in entry["hooks"]]
+
+
+def wiring_state(settings: dict, scope: str) -> str:
+    """'absent' when nothing of ours is wired, 'current' when both events match what
+    this version writes, 'outdated' for anything between."""
+    hooks_section = settings.get("hooks")
+    hooks_section = hooks_section if isinstance(hooks_section, dict) else {}
+    expected_by_event = {
+        "SessionStart": build_session_start_entry(scope),
+        "UserPromptSubmit": build_userprompt_entry(scope),
+    }
+    ours_by_event: dict[str, list[dict]] = {}
+    for event in expected_by_event:
+        entries = hooks_section.get(event)
+        entries = entries if isinstance(entries, list) else []
+        ours_by_event[event] = [e for e in entries if isinstance(e, dict) and is_our_entry(e)]
+    if not any(ours_by_event.values()):
+        return "absent"
+    is_current = all(
+        ours and all(_what_runs(entry) == _what_runs(expected_by_event[event]) for entry in ours)
+        for event, ours in ours_by_event.items()
+    )
+    return "current" if is_current else "outdated"
 
 
 def load_settings(path: Path) -> dict:

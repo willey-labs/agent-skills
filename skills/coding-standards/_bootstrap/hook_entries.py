@@ -74,13 +74,8 @@ def build_session_start_entry(scope: str) -> dict:
 
 
 def build_user_prompt_submit_entry(scope: str) -> dict:
-    """The UserPromptSubmit entry that re-injects the rule reminder each turn.
-
-    UserPromptSubmit takes no matcher. Exit 2 here erases the user's prompt, and a
-    command that cannot start returns exactly that, so the guard carries the exit
-    code rather than the script: a missing interpreter or a moved skill dir must
-    cost the reminder, never the prompt.
-    """
+    """UserPromptSubmit entry, no matcher; guarded to exit 0 because a command that
+    cannot start exits 2, which erases the user's prompt."""
     return {"hooks": _fail_open(_commands(scope, EVENT_INTERPRETER, USER_PROMPT_SUBMIT_FILES))}
 
 

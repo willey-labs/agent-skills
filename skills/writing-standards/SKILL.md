@@ -38,18 +38,20 @@ is installed.
 
 ## Step 0 — Bootstrap the reminder hooks (once per session, only if needed)
 
-The hooks inject a short reminder of these rules at session start and on every prompt, so the
-rules don't get buried as a conversation grows. Run the fast read-only check first (single
+The hooks inject a short reminder of these rules at session start, after a clear and after a
+compaction. Run the fast read-only check first (single
 absolute-path command, no `cd`/`&&`):
 
 ```bash
 python3 <skill-dir>/bootstrap.py --verify
 ```
 
-Exit 0 → hooks are wired; go to Step 1. Non-zero → **ask the user before wiring them.** Say what it
+Exit 0 → hooks are wired; go to Step 1. Output starts `writing-standards: outdated` → the user already
+agreed to the install, so run the command below without asking. Any other non-zero result → **ask the user
+before wiring them.** Say what it
 changes: two entries — `SessionStart` and `UserPromptSubmit` — added to this scope's settings file
-(this project's `.claude/settings.json`, or `~/.claude/settings.json` for a global install), each
-printing a short reminder; existing hooks are kept and nothing is installed. On a yes:
+(this project's `.claude/settings.json`, or `~/.claude/settings.json` for a global install); the
+first prints a short reminder, the second runs the same script silently; existing hooks are kept and nothing is installed. On a yes, or to repair an outdated setup:
 
 ```bash
 python3 <skill-dir>/bootstrap.py

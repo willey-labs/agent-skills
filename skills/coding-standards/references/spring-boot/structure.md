@@ -3,7 +3,7 @@
 ## Builds on `common/structure.md`
 
 This file adds only what's specific to Spring Boot (Java or Kotlin). The decomposition model —
-business → feature → sub-feature → unit, one job per file, variants as one-interface-per-form, all the
+business → feature → sub-feature → unit, one capability per file, all the
 ST rules — lives in `common/structure.md`, loaded alongside this. Read that for how to organize the
 inside of any folder; this file is just the Spring specifics.
 
@@ -13,7 +13,7 @@ Package by capability: each direct child package under the application's root pa
 capability (`<capability>/`, `<other-capability>/`, …), holding its own controller, service, repository,
 entities, and DTOs together. Component scanning and DI do the wiring — `@SpringBootApplication` picks up
 annotated classes in the root package and its descendants, so no manual bean registration. Cross-cutting
-code used by 3+ capabilities rises to a `shared/` package (this is `common/structure.md` ST-001/ST-004,
+code used by 2+ capabilities rises to a `shared/` package (this is `common/structure.md` ST-001/ST-004,
 not restated here). Forbidden at the top: `controllers/`, `services/`, `repositories/`, `models/`,
 `dtos/` — those are package-by-layer.
 

@@ -3,7 +3,7 @@
 ## Builds on `common/structure.md`
 
 This file adds only what's specific to Cocos Creator (2.x and 3.x, TypeScript games). The decomposition
-model — business → feature → sub-feature → unit, one job per file, front door, Rule of Three, all the ST
+model — business → feature → sub-feature → unit, one capability per file, front door, Rule of Three, all the ST
 rules — lives in `common/structure.md`, loaded alongside this. Cocos diverges from a web framework on
 several engine-specific points.
 

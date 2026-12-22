@@ -14,7 +14,7 @@ must-fix violation, just adjudicated rather than refused.
 | `block-junk-paths.py` | All languages (path-only; Write/Edit/MultiEdit) | ST-005 junk-drawer filenames (`utils.ts`, `helpers.py`, `common.go`, ...) **and folders** (a source file under `utils/`/`helpers/`/`common/`/`misc/`); ST-005 corollary top-level mega-files (`src/types.ts`, `src/constants.ts`, ...) |
 | `block-ts-violations.py` | `.ts .tsx .mts .cts .js .jsx .mjs .cjs .vue .svelte` | `any` (annotation, `as`/`satisfies`, `[]`, generic arg in any position incl. `Record<string, any>`, `type X = any`, `extends any`); NM-006 Hungarian (incl. class fields / interface members / object properties); ST-003 deep imports; parent traversal. For `.vue`/`.svelte`, `<script>` blocks are extracted and checked (regex + AST), line numbers aligned to the SFC. **AST checks (required — bootstrap installs tree-sitter):** FN-001 function length, FN-005 precise arg count (4+; exempts DI parameter-property constructors + the Express error-middleware shape), OD-004 hybrid class detection (OD-005 framework-boundary carve-out). Regex-only is a defensive fallback if the grammars are ever absent. |
 | `block-py-violations.py` | `.py .pyi` | `typing.Any` (annotation, subscript in any position incl. PEP 585 `dict[str, Any]`, PEP 604 `int | Any`, `cast(Any, …)`); NM-006 Hungarian snake_case; `from x import *`. **AST checks (always on — stdlib `ast`):** FN-001 function length, FN-005 precise arg count (5+ — Python has named args; exempts FastAPI bindings as `Depends()`/`Query()` defaults AND `Annotated[…, Depends()]` annotations, plus test functions / `@pytest.fixture`), OD-004 hybrid class detection with OD-005 framework-boundary carve-out (Model, BaseModel, Serializer, Form, etc.). |
-| `block-go-violations.py` | `.go` | `interface{}` / `any` (param/return/var/return-tuple/`map[K]any`/`map[any]V`/slice); NM-006 Hungarian (`strName`, multi-char prefixes; decl/short-var/param shapes); FN-005 4+ params (multi-line joined; `New*` constructor functions exempt); `import . "fmt"` dot imports |
+| `block-go-violations.py` | `.go` | `interface{}` / `any` (param/return/var/return-tuple/`map[K]any`/`map[any]V`/slice), **advisory only (exit 0)**; NM-006 Hungarian (`strName`, multi-char prefixes; decl/short-var/param shapes); FN-005 4+ params (multi-line joined; `New*` constructor functions exempt); `import . "fmt"` dot imports |
 | `block-csharp-violations.py` | `.cs` | `dynamic` (var/list/dict); NM-006 Hungarian (`strName`, `m_field`, ...); FN-005 5+ params (named-arg language; records + constructors exempt; multi-line joined) |
 | `block-php-violations.py` | `.php` | `mixed` type; NM-006 Hungarian (`$strName`, ...); FN-005 4+ params (`__construct` exempt; multi-line joined) |
 | `block-jvm-violations.py` | `.java .kt .kts` | Star imports (`import com.foo.*`); NM-006 Hungarian (`strName`, multi-char prefixes; Java `Type strName` + Kotlin `val/var`/param shapes); FN-005 4+ params Java / 5+ Kotlin (records + Java constructors exempt; multi-line joined); Kotlin `Any` (annotation/generic) |
@@ -33,7 +33,7 @@ PreToolUse:
 
 | Hook | Event | What it does |
 |---|---|---|
-| `inject-coding-standards.py` | `SessionStart` (`startup`) + `UserPromptSubmit` (no matcher) | Prints the comment default, CM-007, and the write-through-tools rule to stdout, which both events add to Claude's context. Carries the rules enforcement cannot recover once missed: a refused write costs a whole turn, and a file written by shell redirection reaches no hook at all. Never exits non-zero, and its `UserPromptSubmit` command ends with `; exit 0` so a launch that fails before the script runs costs the reminder rather than the prompt. |
+| `inject-coding-standards.py` | `SessionStart` (`startup`, `clear`, `compact`) + `UserPromptSubmit` (no matcher) | On `SessionStart`, prints the comment default, CM-007, and the write-through-tools rule to stdout, which is added to Claude's context. On `UserPromptSubmit` it prints nothing. Carries the rules enforcement cannot recover once missed: a refused write costs a whole turn, and a file written by shell redirection reaches no hook at all. Never exits non-zero, and its `UserPromptSubmit` command ends with `; exit 0` so a launch that fails before the script runs costs the reminder rather than the prompt. |
 | `record-touched-files.py` | `PostToolUse` on `Write|Edit|MultiEdit` | Notes each source file a turn wrote in a per-session ledger under the user's data dir (never in the repo). Excluded, generated and non-source files are skipped, so no model call is ever spent on code the standard doesn't govern. |
 | `judge-comments.py` | `Stop` (no matcher) | Collects the comments on lines the turn changed, sends them with the CM rules to a **separate** `claude -p` call (one turn, no tools, no MCP, no hooks), and on a delete or shorten verdict exits 2 — which the hook contract turns into "prevents Claude from stopping", with the findings fed back as the fix to apply. Trimming a comment can't change behaviour, so the fix needs no approval; a verdict that is genuinely wrong may be kept with the reason stated. |
 
@@ -210,15 +210,11 @@ The skill enforces rules on **your code**, not on code owned by external tools. 
 #   [..]   character class
 #   #      comment
 #   blank lines ignored
+# Every pattern needs a trailing `# reason: ...`.
 
-# Our shared design system is shadcn-generated end to end
-packages/design-system/src/**
-
-# Vendored from upstream — don't enforce our rules here
-src/third-party/**
-
-# This one file is intentionally weird, leave it alone
-src/weirdo.ts
+packages/design-system/src/**  # reason: shadcn-generated end to end
+src/third-party/**             # reason: vendored from upstream
+src/special-case.ts            # reason: kept as-is by team decision
 ```
 
 Custom patterns extend the defaults — they don't replace them. The project root is the first ancestor directory containing `.git`, `package.json`, `pyproject.toml`, `go.mod`, `composer.json`, `pom.xml`, or `.coding-standards-ignore` itself.

@@ -1,23 +1,10 @@
 #!/usr/bin/env python3
-"""SessionStart + UserPromptSubmit hook — inject the writing-standards reminder.
-
-Wired to both events by bootstrap.py. For both, the hook's stdout is added to
-Claude's context (verified against the Claude Code hooks docs: "stdout is added
-as context that Claude can see and act on"). So this script just prints the
-reminder and exits 0 — no JSON needed.
-
-The point: the full rules live in references/common/, read once when a document
-is actually written; this short reminder rides every turn so the rules don't get
-buried as a conversation grows (the failure mode the skill exists to fix).
-
-NEVER exits non-zero. A non-zero UserPromptSubmit hook BLOCKS the user's prompt
-and shows stderr instead — a reminder must never do that. Any error → exit 0.
-
-Stdlib only.
-"""
+"""Print the writing-standards reminder on SessionStart only; every path exits 0 because
+a non-zero UserPromptSubmit exit blocks the user's prompt."""
 
 from __future__ import annotations
 
+import json
 import sys
 from pathlib import Path
 
@@ -27,7 +14,7 @@ SKILL_DIR = Path(__file__).parent.parent
 COMMON_REFS = SKILL_DIR / "references" / "common"
 
 REMINDER = f"""\
-[writing-standards] Re-injected each turn so it isn't buried. Applies when you produce a
+[writing-standards] Applies when you produce a
 DOCUMENT — README, spec, rule, skill, design doc, guide, review — not to normal chat or code.
 
 Source → deliverable: abstract the source, never echo it.
@@ -47,7 +34,8 @@ Before writing or reviewing a document, read the full rules:
 
 
 def main() -> int:
-    sys.stdout.write(REMINDER)
+    if json.load(sys.stdin).get("hook_event_name") != "UserPromptSubmit":
+        sys.stdout.write(REMINDER)
     return 0
 
 

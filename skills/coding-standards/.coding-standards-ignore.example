@@ -9,6 +9,8 @@
 #   #      comment
 #   blank lines ignored
 #
+# Every pattern needs a trailing `# reason: ...`; a write that adds one without it is blocked.
+#
 # Your patterns ADD to the built-in defaults (shadcn/ui, generated, vendored,
 # migrations, build output, lock files). They don't replace them.
 #
@@ -22,21 +24,20 @@
 # ─────────────────────────────────────────────────────────────────────────────
 
 # Whole monorepo packages owned by a generator
-# packages/design-system/src/**
-# packages/api-types/**
+# packages/design-system/src/**  # reason: shadcn-generated end to end
+# packages/api-types/**          # reason: generated from the API schema
 
 # A specific vendored library
-# src/third-party/**
-# server/lib/legacy/**
+# src/third-party/**    # reason: vendored from upstream
+# server/lib/legacy/**  # reason: vendored from upstream
 
 # A specific file you've intentionally kept non-conformant
-# src/special-case.ts
-# app/Http/Controllers/LegacyController.php
+# src/special-case.ts                        # reason: kept as-is by team decision
+# app/Http/Controllers/LegacyController.php  # reason: scheduled for removal
 
 # Custom codegen output not covered by defaults
-# server/graphql/__generated__/**
-# src/openapi-client/**
+# server/graphql/schema-types/**  # reason: codegen output
+# src/openapi-client/**           # reason: codegen output
 
 # Tooling output that defaults missed
-# .turbo/**
-# .terraform/**
+# .terraform/**  # reason: Terraform working directory

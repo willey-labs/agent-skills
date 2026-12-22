@@ -3,7 +3,7 @@
 ## Builds on `common/structure.md`
 
 This file adds only what's specific to Flask. The decomposition model — business → feature →
-sub-feature → unit, one job per file, front doors, Rule of Three, no junk drawers — lives in
+sub-feature → unit, one capability per file, front doors, Rule of Three, no junk drawers — lives in
 `common/structure.md`, loaded alongside this. Read that first; this file is just the Flask specifics.
 
 ## Outer shell

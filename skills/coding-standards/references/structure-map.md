@@ -16,7 +16,7 @@ findings are "the real tree doesn't fit this model" deltas, which a per-file pas
   the full map — note that structural cross-feature findings were not run.
 - **Persisted** to `<root>/.coding-standards/structure-map.md` (gitignored via the existing
   `.coding-standards/` line; excluded from future reviews like reports/fixes). NOT stored in
-  `.coding-standards-structure` — that file stays placement-only (AGENTS.md).
+  `.coding-standards-structure` — that file stays placement-only (`structure-resolution.md`).
 - **Reused** by the Fix pass (it reads the review report + this map) and by the next review unless the
   tree changed materially (regenerate when stale; a one-line staleness note when reused).
 
@@ -135,7 +135,7 @@ Business: <one line — what this sub-project actually does, in the project's ow
 - ST-001: one feature is split across two folders — feature-c/feature-c.routes.ts imports its Store
   from ../feature-c-store/index.js (routes in one folder, store in another). Fix: one feature, one folder.
 - ST-008 (promotion, cohesion not count): feature-b/ holds a flat 5-file step-* cluster (8-file folder,
-  so the 12-decl advisory never fires) → feature-b/steps/. engine/ holds a 3-file boot-* cluster (incl.
+  so the 12-file advisory never fires) → feature-b/steps/. engine/ holds a 3-file boot-* cluster (incl.
   one ~470-line unit — check DP-001) → engine/boot/.
 - NM (stutter): feature-a/feature-a-*.ts, feature-b/feature-b-*.ts repeat the folder name in the file name.
 ```

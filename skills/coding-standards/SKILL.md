@@ -13,7 +13,7 @@ description: >
 license: MIT
 metadata:
   author: willey-labs
-  version: "5.4.0"
+  version: "6.0.0"
 ---
 
 # Coding Standards
@@ -29,9 +29,9 @@ apply **common + exactly one framework** on every task:
 All paths in this document are relative to this SKILL.md file, so they resolve wherever the skill is
 installed.
 
-The flow: **bootstrap (once) → skip exclusions → pick a mode → detect framework → resolve structure →
-pick execution shape → open a task list → run the branch**. Steps 0–6 are that sequence; Step 7 is the
-branch (7a pipeline, 7b inline).
+The flow: **bootstrap (once) → skip exclusions → pick a mode → open a task list → detect framework →
+resolve structure → pick execution shape → run the branch**. Step 6 describes the task list; Step 7 is
+the branch (7a reviewers and Fix, 7b inline).
 
 ---
 
@@ -56,7 +56,9 @@ the install makes:
 - adds allow-rules so the skill reads its own references and runs its own scripts without prompts
   (project scope: in the git-ignored `settings.local.json`, plus a `.gitignore` line for it);
 - seeds a commented `.coding-standards-ignore` template at the project root;
-- at each session start, re-wires any of these hooks that goes missing.
+- at each session start, re-wires any of these hooks that is missing or outdated;
+- once a day, reads the published version number from GitHub and says when a newer one is out
+  (`CODING_STANDARDS_NO_UPDATE_CHECK=1` turns this off).
 
 Ask separately whether to enable the **comment judge**: at the end of each turn that adds comments, a
 separate model call reviews them — one short call per such turn, `sonnet` unless
@@ -127,7 +129,7 @@ Route the answer:
 - **Write code that follows these rules** → Write mode, full flow.
 - **Check existing code against these rules** → ask *what* to check (file, folder, diff, PR). Once the user
   answers, the scope is known — so **build the whole-workflow task list now, before any reviewing starts**
-  (Step 6), with *resolve + record structure* as item 1, and fold any extra targets the user named in as
+  (Step 6), starting with *detect framework* and *resolve + record structure*, and fold any extra targets the user named in as
   more items.
 - **Show me the rules** → resolve framework + structure silently, load references, present a one-screen
   rule index. No structure question, no run-mode question — nothing is written.
@@ -208,8 +210,9 @@ tree". A normal task ("add X", "review this PR", "is this clean?") is not that r
 
 The decision in brief:
 
-1. **File exists** at the framework project root → read it and follow it (a `follows: <standard>` target,
-   or a described custom layout). No question. If the file is non-canonical — carries comments, a `hooks:`
+1. **File exists** at the framework project root → read it and follow it: a `layout:` tree decides
+   placement, a `follows: <standard>` line supplies the conventions and any placement the tree leaves
+   open. No question. If the file is non-canonical — carries comments, a `hooks:`
    block, or any rule toggle — **normalise it in place** (keep only the `follows:` line / `layout:` body),
    write it back, and report it.
 2. **No file, folders match a standard** → use that standard's reference, and **record it** — write
@@ -228,37 +231,39 @@ shapes, what "keep current" does and doesn't exempt, the self-heal normalisation
 fallback.
 
 The resolved structure replaces `references/<framework>/structure.md` in the Step 7b load list, and the
-pipeline passes it to Worker 1 as `STRUCTURE`. For "Show me the rules" / pure Q&A, resolve silently —
+structure reviewer receives it as `STRUCTURE`. For "Show me the rules" / pure Q&A, resolve silently —
 don't ask or write a file.
 
 ---
 
-## Step 5 — Pick the execution shape (orchestrator pipeline vs inline)
+## Step 5 — Pick the execution shape
 
-Two shapes for Write and Review. Resolve Step 4 first — structure is always the first question, run-mode
-the second.
+You write all code yourself, whatever the size. What varies is whether three reviewers check it. Resolve
+Step 4 first — structure is always the first question, run-mode the second.
 
-| Trigger | Shape |
+| Task | Shape |
 |---|---|
-| Single-file edit (≤30 lines), single-function refactor, or rule Q&A | **Inline** — you do it yourself. Steps 6 → 7b. |
-| 2+ files, a new feature, a diff/PR review, `--thorough`, or the `/coding-standards` command | **Orchestrator pipeline** — you dispatch workers. Steps 6 → 7a. |
+| Write, up to 10 files changed; review of up to 10 files; rule Q&A | **Inline** — you do it all. Steps 6 → 7b. |
+| Write, more than 10 files changed, or `--thorough`, or the user picked "Multiple agents" | **Inline, then reviewers** — you finish the whole task (7b), then three reviewers check only the changes and you fix what holds up (7a). |
+| Review of more than 10 files, or `--thorough`, or the user picked "Multiple agents" | **Reviewers** — three at the same time (7a). |
 | `Agent` tool unavailable in this host (Cursor, Codex, OpenCode) | **Inline** regardless of scope — flag it in the routing line. |
-| Apply review findings ("fix the findings", "continue the fix" / "resume the fix") | **Orchestrator pipeline, `MODE: fix`, always.** No run-mode question. |
+| Apply review findings ("fix the findings", "continue the fix" / "resume the fix") | **`MODE: fix`, always** (7a). No run-mode question. |
 
 The choice is made one of two ways:
 
 **A) Invoked via `/coding-standards` or the Step 2 picker, and `Agent` is available** → ask the run-mode
-question with the exact payload in `references/activation.md`. "Multiple agents" → pipeline (7a);
-"Single agent" → inline (7b). Ask at most once per session; reuse the answer afterward.
+question with the exact payload in `references/activation.md`. "Multiple agents" → use the reviewers;
+"Single agent" → never use them. Ask at most once per session; reuse the answer afterward.
 
-**B) Plain message (no command)** → decide from the table.
+**B) Plain message (no command)** → decide from the table. For a write, count the changed files when you
+finish, not when you start.
 
 ### Announce the routing — one line, before the substantive work
 
 Once mode, framework, structure, and shape are resolved, emit a single line so the user sees the route:
 
 ```
-coding-standards: framework=nextjs · structure=route-colocated (matched) · shape=pipeline (2+ files)
+coding-standards: framework=nextjs · structure=route-colocated (matched) · shape=reviewers (14 files)
 ```
 
 Name the shape's trigger (the table row, or "user choice"), and mark how structure resolved — `(matched)`,
@@ -279,39 +284,43 @@ there's no multi-step work to track.
 
 Build the **whole** workflow at once, then extend it with any extra targets the user named. Track the work
 the user cares about (fold in real file/feature names), keep exactly one item `in_progress`, and complete
-it before starting the next. A typical review list: **resolve + record structure → detect framework →
-load rules → review → run hooks → write report**. A typical write list: **resolve + record structure →
-detect framework → read existing code → load rules → draft → rewrite the draft → sweep the rules → write
-the files**. The first item, *resolve + record structure*, may be
-marked `completed` **only when `.coding-standards-structure` exists** at the resolved project root —
-resolved one of three ways: matched a standard, asked-and-recorded, or a skip-reason logged (recognized-
-unsupported framework, or below the scope threshold). Having run a structure-comprehension agent is **not**
-completion; the file on disk is. The pipeline and Fix shapes add their worker/ledger stages — see
+it before starting the next. A typical review list: **detect framework → resolve + record structure →
+load rules → review → run hooks → write report**. A typical write list: **detect framework → resolve +
+record structure → read existing code → load rules → search for code to reuse → write → rewrite the draft →
+sweep the rules → review the changes (when Step 5 calls for it)**. The *resolve + record structure* item may be marked `completed` **only when
+`.coding-standards-structure` exists** at the resolved project root (matched a standard, or asked and
+recorded) **or a skip reason is logged** (recognized-unsupported framework, or below the scope
+threshold). Having run a structure-comprehension agent is **not** completion; the file on disk or the
+logged skip is. Reviewer and Fix runs add their own stages — see
 `orchestrator-pipeline.md`. A milestone-driven fix adds one item per milestone at plan approval — a display
 mirror only; the plan file on disk stays the source of truth.
 
 ---
 
-## Step 7a — Pipeline branch: orchestrate the workers
+## Step 7a — Reviewers and Fix mode
 
-You (the main agent) become the **orchestrator**: you coordinate three sequential workers and do the final
-Write yourself, so the hooks fire exactly once on the complete code. **Read
-`references/orchestrator-pipeline.md` and follow it** — that's the full protocol (worker roster,
-Write/Review/Fix pipeline shapes, dispatch loop, validation, retry/fallback, summary).
+Three workers review finished code: Structure, Code Quality, Failure Handling. **Read
+`references/orchestrator-pipeline.md` and follow it** — it covers dispatch, the after-write review, Review
+mode and Fix mode.
 
 Invariants, true even before you open the reference:
 
-- **Comprehend before you check.** Above the scope threshold *and* when the structure isn't already
+- **Workers review; you write.** No worker produces code for a write task. Finish the task yourself first,
+  with every rule applied (7b), then dispatch.
+- **All three at the same time.** Send them in one message, and edit nothing until all are back.
+- **After a write, the scope is the changes.** Reviewers read nearby code for context and report only
+  problems the change caused.
+- **You decide.** Check each finding against the code, fix the real ones, reject wrong ones with a reason.
+  One round.
+- **Comprehend before you check (Review mode).** Above the scope threshold *and* when the structure isn't already
   recorded in `.coding-standards-structure` (or the user explicitly asked to restructure / review the
   structure — see Step 4), build and confirm the structure map (`references/structure-map.md`) before
   dispatching Worker 1; pass it as `STRUCTURE_MAP`. When a record already exists and no such request was
   made, skip the map and pass the recorded structure as `STRUCTURE` — don't re-open the layout.
   Cross-feature structure (duplication, mislabeled nesting, split features, themed-cluster promotion) is
   found by diffing the real tree against the map — a per-file worker cannot see it.
-- **Workers never call `Write`/`Edit`.** They emit code/findings as JSON; only you write to disk.
-- **Sequential, not parallel.** Worker 1 (Structure) → Worker 2 (Quality) → Worker 3 (Failure); each one's
-  output is the next one's input.
-- **No retries past 2.** Twice-failed validation or unparseable JSON → fall back to inline.
+- **Workers never call `Write`/`Edit`.** They return JSON; only you write to disk.
+- **One retry per worker.** After a second bad result, check that worker's rules yourself.
 
 ---
 
@@ -350,13 +359,22 @@ per area, not once per file.
    as it is; a write task does not reorganize what is already there. In a genuinely new area you set the
    vocabulary, so keep it consistent across every file you write.
 2. **Load the references** (Step 7b): all eight `common/` files plus the resolved structure.
-3. **Draft it.** Get the behavior right first. A messy first draft is permitted (FN-012).
-4. **Rewrite the draft.** Reread each file as its first reader: split the function you excused at 25 lines,
-   replace the name you settled for, delete the parameter nobody needs.
-5. **Sweep the rules one at a time.** Walk `common/` against what you wrote and file each rule under
+3. **Search before you add (ST-004).** For each function, type or constant you are about to add, search the
+   whole project for one that already does the job: by verb and noun, by synonyms, by the library call it
+   would make. Use it, or extend it when the meaning is the same. When yours is the second use of logic
+   living in another feature, move that logic to the closest folder covering both and import it in both.
+4. **Plan the files (ST-008).** Start with one file per capability, holding its types, checks, logic and
+   storage. Name the reason for every further file: a size limit, a second capability, or a framework
+   requirement.
+5. **Draft it.** Get the behavior right first. A messy first draft is permitted (FN-012).
+6. **Rewrite the draft.** Reread each file as its first reader: split the function you excused at 25 lines,
+   replace the name you settled for, delete the parameter nobody needs, merge the file only its neighbour uses.
+7. **Sweep the rules one at a time.** Walk `common/` against what you wrote and file each rule under
    applied, already met, or not applicable with a reason. Re-read the reference for any rule you had not
    considered before this step. Report the buckets in your reply, not in the file.
-6. **Fix what you find now.** A violation ships fixed or does not ship. Never pair one with a `TODO`.
+8. **Fix what you find now.** A violation ships fixed or does not ship. Never pair one with a `TODO`.
+9. **Get the changes reviewed when Step 5 calls for it**: more than 10 files changed, `--thorough`, or
+   "Multiple agents". Follow `references/orchestrator-pipeline.md` → After-write review.
 
 **Write no comments by default** (`comments.md`). Say it in the names and the shape of the code. A sentence
 earns a place in the file only when it carries what the code cannot — a constraint, a rationale, an external
@@ -379,11 +397,10 @@ honor it. If some tool genuinely must generate a source file outside the Write p
 ### Review
 
 Walk the rules systematically — don't freelance. Seed the Step 6 list first, the moment you know what's
-in scope and **before** you start reviewing; the numbered steps map onto it, and step 0 is the list's
-first item.
+in scope and **before** you start reviewing; the numbered steps map onto it.
 
-0. **Resolve + record the structure — the first task item, done only when `.coding-standards-structure`
-   exists.** Above the scope threshold, and only when it isn't already recorded: if
+0. **Resolve + record the structure, once the framework is known (Step 3) — done only when
+   `.coding-standards-structure` exists or a skip reason is logged.** Above the scope threshold, and only when it isn't already recorded: if
    `.coding-standards-structure` already records the structure and the user didn't ask to restructure /
    review the structure, **skip this** — follow the recorded structure and review code against it; don't
    re-open the layout. Otherwise build the structure map (`references/structure-map.md`) over the tree,
@@ -403,7 +420,7 @@ first item.
    ```bash
    python3 <skill-dir>/hooks/review-files.py <file> [<file> ...]
    # diff:   git diff --name-only | python3 <skill-dir>/hooks/review-files.py --stdin
-   # pipeline: add --json and parse per file
+   # with reviewers: add --json and parse per file
    ```
    It applies the same write-time contract (`any`, Hungarian, 4+/5+ args, swallowed errors, junk-drawer
    paths, deep imports, the TS/Python AST checks) and skips excluded files. `review-files.py` self-selects
@@ -415,7 +432,7 @@ first item.
    file is one cohesive job the proxy miscounts. A split that creates scatter or copies a sibling's
    machinery is itself an ST-008 + DP-007 violation, not a fix.
 5. **Merge, write the report, summarize.** Combine judgement + linter findings into one list, ordered by
-   file then rule code. **There are no severity tiers — every finding is a violation to fix.** A finding's
+   file, then line, then rule code. **There are no severity tiers — every finding is a violation to fix.** A finding's
    only non-fix exit is at Fix time: `accepted` (the reviewer judged it is not a violation here — reason
    required) or `deferred` (a real breach left open). At review time the call is binary: a rule breaks
    (file it) or it doesn't (it's a pass, not a soft "consider"). Persist the merged result to a report file

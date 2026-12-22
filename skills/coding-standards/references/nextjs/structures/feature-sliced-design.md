@@ -51,7 +51,8 @@ no-`any`, naming, arg-count, ST-008 tiers) applies unchanged, as in every layout
 
 ## `.coding-standards-structure` written when chosen
 
-A single `follows:` line — the layout above stays the reference, so it isn't copied into the file:
+This `follows:` line, plus the project's actual tree as a `layout:` body (`structure-resolution.md` →
+Pick a standard):
 
 ```yaml
 follows: feature-sliced-design

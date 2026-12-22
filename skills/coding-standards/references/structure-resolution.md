@@ -13,9 +13,9 @@ Each framework offers a **catalog** of ready-made structures under `references/<
 (or a single `references/<framework>/structure.md` when it has no catalog yet). A project either
 follows one of those or keeps its own custom layout.
 
-- **Folders already match a standard** → re-recognised from the folders every run. No question, no file.
-- **Custom layout** → asked once; the choice is saved to a `.coding-standards-structure` file so the
-  question never returns.
+- **Folders already match a standard** → no question; the match is recorded in
+  `.coding-standards-structure` so later runs follow it.
+- **Custom layout** → asked once; the choice is saved to the same file so the question never returns.
 
 > Catalog status: **Next.js** ships `route-colocated`, `feature-first`, `screaming-architecture`,
 > `feature-sliced-design`. Other frameworks fall back to their single `structure.md` until a catalog exists.
@@ -32,13 +32,14 @@ records placement, in up to two parts:
   skeleton, so later runs follow *this tree*, not a generic convention that could be re-derived into a
   different shape.
 
-A project may carry **both** — `follows:` names the rulebook, `layout:` pins the concrete tree. It does
+A project may carry **both** — `follows:` names the rulebook, `layout:` pins the concrete tree, and
+`layout:` wins on placement when the two differ. The file does
 **not** carry comments, a `hooks:` block, or any rule toggle. Every coding-standards rule is always
 enforced; a project chooses where its files live, never which rules apply or how strict they are. The
 `block-structure-file-violations.py` hook blocks any write that tries to slip a comment, a `hooks:` block,
 or a legacy toggle (`deep-import`, `god-file*`, `flat-folder*`) into the file.
 
-Checks that *used* to be (or look like they should be) toggled here are derived, not configured:
+These checks are derived, not configured:
 
 - **ST-003 deep-import** is decided per import: `@/a/b/c` is flagged only when capability `a/b` actually
   exposes an index barrel (a public API to reach past). A barrel-less layout — `route-colocated`, a flat
@@ -78,10 +79,11 @@ root is invisible: each sub-project stops at its own nearer marker.
 
 Read it; it records the resolved choice:
 
-- A **`follows: <framework-or-variant>`** line → the project adopted that standard as its target. Load
-  that standard's reference and apply it. If the folders haven't migrated yet, flag the gaps as drift
-  *toward* the target rather than re-asking.
-- Otherwise it **describes a custom layout** (`layout:` body) → follow it as written.
+- A **`layout:` body** → it decides placement; follow the tree as written.
+- A **`follows: <framework-or-variant>`** line → load that standard's reference and apply its conventions
+  (barrels, imports, naming of folders), plus its placement wherever the `layout:` tree is silent.
+- **`follows:` with no `layout:`** → the standard decides placement as well. If the folders haven't
+  migrated yet, flag the gaps as drift *toward* the target rather than re-asking.
 
 Either way: no question. But before trusting it, **self-heal a non-canonical file** (below).
 
@@ -130,7 +132,7 @@ bundled structure nor anything else still chooses between *adopt the default* an
 A `.coding-standards-structure` written by an older skill version (or hand-edited) may carry comments, a
 `hooks:` block, or toggle keys. When Case 1 reads such a file, **normalise it in place** before using it:
 
-1. Keep the `follows:` line, or the `layout:` body — whichever the file records.
+1. Keep the `follows:` line and the `layout:` body — both, when the file records both.
 2. Drop everything else: every comment line, the whole `hooks:` block, every toggle key (`deep-import`,
    `god-file*`, `flat-folder*`). A legacy `deep-import: off` is simply discarded — the hook derives
    barrel-less-ness itself, so nothing is lost.
@@ -138,9 +140,7 @@ A `.coding-standards-structure` written by an older skill version (or hand-edite
    `block-structure-file-violations.py`), and **report it** — e.g. `normalized
    .coding-standards-structure (removed legacy comments / rule toggles)`. Never silent.
 
-This is how a project that predates the toggle removal gets cleaned: not by a manual sweep, but the next
-time the skill resolves that project's structure. The resolved choice (the `follows:` target or the
-custom layout) is unchanged — only the cruft is gone.
+The resolved choice (the `follows:` target, the `layout:` tree, or both) stays unchanged.
 
 ---
 
@@ -154,13 +154,12 @@ sub-feature skeleton, not just a pattern — later runs follow *this* tree. **No
 comments** — the validator blocks those, and there's nothing to configure: a kept layout governs
 *placement* only.
 
-A kept layout does not exempt new code from any rule. All seven `common/` rules still apply to every
+A kept layout does not exempt new code from any rule. All eight `common/` files still apply to every
 file, including ST-008 tier decomposition (Domain → Feature → Sub-feature → Unit) and ST-005 (no
 `utils.ts`). A custom layout never lets a god-file or a junk-drawer name through, and a legacy repo full
 of `utils.ts` is no reason to relax ST-005 — the next edit to such a file is blocked until it's renamed.
 
 ```
-# the file records the actual solved tree (placement only)
 layout: |
   src/
     <feature>/         one capability per top folder
@@ -203,8 +202,8 @@ When the layout is messy and the user keeps it, the drafted `layout:` body may b
 artifact belongs. The new file then falls back to `common/structure.md` (ST-*) + the framework default —
 for the new file only, with the placement noted.
 
-- **Write task:** Worker 1 never reorganizes existing misplaced files (no scope creep). It places the
-  task's new files cleanly; the orchestrator offers a separate migration pass.
+- **Write task:** place the task's new files cleanly and leave existing misplaced files where they are.
+  Offer a separate migration pass.
 - **Review task:** existing misplacement *is* reported — but only for files in the review scope, never
   the whole repo.
 
@@ -213,7 +212,7 @@ for the new file only, with the placement noted.
 ## How this feeds the rest of the run
 
 The resolved structure replaces `references/<framework>/structure.md` in SKILL.md's Step 7b load list. The
-seven `common/` files always load and apply unchanged, whatever structure is chosen. In the orchestrator
+eight `common/` files always load and apply unchanged, whatever structure is chosen. In the orchestrator
 pipeline the resolved structure is passed to Worker 1 as its `STRUCTURE` input (see
 `orchestrator-pipeline.md`) — Worker 1 checks placement against the resolved layout, never a default it
 picked on its own. No rule is enabled or disabled by the structure: placement is the only thing that

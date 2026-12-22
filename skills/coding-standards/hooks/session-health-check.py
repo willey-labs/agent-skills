@@ -2,7 +2,7 @@
 """SessionStart hook — restore write-time enforcement, or say loudly that it is off.
 
 The PreToolUse hooks are the enforcement, and it can be absent without a symptom:
-scripts the wiring never picked up, an interpreter that cannot load the required
+scripts the wiring never picked up, entries another version wrote, an interpreter that cannot load the required
 packages, a moved skill dir leaving every hook to exit 127. Nothing blocks, and the
 user keeps writing unchecked code believing they are covered.
 
@@ -16,6 +16,9 @@ A repair that fails is remembered against the report that prompted it. A machine
 cannot be fixed — no network for the package install, an unwritable settings file —
 therefore spends the attempt once rather than at every session start, and reports from
 then on. Any different failure is a new report, and earns a fresh attempt.
+
+Once a day it also reports a newer published version (`_update_notice.py`); it never
+installs one.
 
 Output contract, from the Claude Code hooks docs: SessionStart cannot block, and on
 exit 2 stdout is discarded and only stderr reaches the user. The reader who can act on
@@ -35,6 +38,9 @@ import subprocess
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).parent))
+from _update_notice import update_notice  # noqa: E402
+
 # Do NOT resolve: the invoked path carries the `.claude/...` segment bootstrap's
 # scope detection needs (resolving collapses the install symlink to its canonical
 # target, which has no `.claude` ancestor — see _bootstrap/paths.py).
@@ -45,19 +51,23 @@ VERIFY_TIMEOUT = 60
 # enough for a package install on a cold machine.
 REPAIR_TIMEOUT = 420
 
-_OFF = "⚠ coding-standards: write-time enforcement is NOT active — code you write is NOT checked."
+_OFF = "⚠ coding-standards: the hook setup needs repair — code you write may NOT be checked."
 _WIRED = (
-    "coding-standards: write-time enforcement was not wired, and has been wired now. "
+    "coding-standards: the hook setup was incomplete or outdated, and has been wired now. "
     "Settings are read at session start, so it activates on the NEXT session — code "
-    "written in THIS one is still unchecked. Restart when convenient."
+    "written in THIS one may be unchecked. Tell the user to restart once."
 )
+
+
+def data_dir() -> Path:
+    xdg = os.environ.get("XDG_DATA_HOME")
+    base = Path(xdg) if xdg else Path.home() / ".local" / "share"
+    return base / "coding-standards"
 
 
 def stamp_path() -> Path:
     """The file remembering a repair that already failed."""
-    xdg = os.environ.get("XDG_DATA_HOME")
-    base = Path(xdg) if xdg else Path.home() / ".local" / "share"
-    return base / "coding-standards" / "repair-failed"
+    return data_dir() / "repair-failed"
 
 
 def run_bootstrap(args: list[str], timeout: int) -> subprocess.CompletedProcess | None:
@@ -103,6 +113,15 @@ def report(headline: str, detail: str) -> int:
 
 
 def main() -> int:
+    exit_code = restore_enforcement()
+    notice = update_notice(data_dir())
+    if notice:
+        sys.stdout.write(f"{notice}\n")
+    return exit_code
+
+
+def restore_enforcement() -> int:
+    """Verify the wiring, repair it when it fails, and report the outcome."""
     verify = run_bootstrap(["--verify"], VERIFY_TIMEOUT)
     if verify is None or verify.returncode == 0:
         return 0

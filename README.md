@@ -14,7 +14,7 @@ Framework structure rules:
 
 The agent picks the framework per file from repo signals and asks when they are missing. A recognized framework without a structure reference (Angular, SvelteKit, Astro, Remix, …) gets the universal rules and keeps its existing layout.
 
-**`writing-standards`** — rules for documents (READMEs, specs, design docs, reviews): describe what a system does without pasting its code, and cut filler, hedging and hype. It reminds the agent of the rules at session start and on every prompt; it never blocks a write.
+**`writing-standards`** — rules for documents (READMEs, specs, design docs, reviews): describe what a system does without pasting its code, and cut filler, hedging and hype. It reminds the agent of the rules at session start, after a clear and after a compaction; it never blocks a write.
 
 ## Install
 
@@ -68,11 +68,13 @@ Context cost: before writing or reviewing code, the agent reads about 125 KB of 
 ## Update
 
 ```bash
-npx skills add willey-labs/agent-skills          # CLI install
+npx skills update coding-standards writing-standards  # CLI install
 git -C ~/projects/willey-labs/agent-skills pull  # manual install
 ```
 
-At each session start, the skill re-wires any hook the new version adds; the change applies from the next session. Run `python3 <skill-dir>/bootstrap.py` and restart to apply it now.
+Then start a new session. `coding-standards` brings its hooks in line with the new version and asks for one restart; `writing-standards` does the same when the agent next uses it. Run `python3 <skill-dir>/bootstrap.py` and restart to apply it now.
+
+Once a day, `coding-standards` reads the published version number from GitHub and tells you when a newer one is out. It never installs it. Set `CODING_STANDARDS_NO_UPDATE_CHECK=1` to turn the check off.
 
 ## Turn off
 

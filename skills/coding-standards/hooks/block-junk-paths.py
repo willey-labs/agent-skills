@@ -103,7 +103,7 @@ def check_path_violations(file_path: str, sanctioned_folders: frozenset[str] = f
     if is_source and p.stem.lower() in JUNK_DRAWER_STEMS and not SHADCN_CN_FILE.search(normalized):
         violations.append(
             f"{file_path} — ST-005: junk-drawer filename `{p.name}`; "
-            f"name files by what they do (e.g. format-currency.ts, parse-date.ts)"
+            f"name files by what they do (e.g. pricing.ts, dates.ts)"
         )
 
     # ST-005 for folders — a source file living under a utils/helpers/common/misc

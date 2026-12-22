@@ -3,7 +3,7 @@
 ## Builds on `common/structure.md`
 
 This file adds only what's specific to Django (including Django REST Framework). The decomposition model
-— business → feature → sub-feature → unit, one job per file, front doors, the ST rules — lives in
+— business → feature → sub-feature → unit, one capability per file, front doors, the ST rules — lives in
 `common/structure.md`, loaded alongside this. Read that for how to organize the inside of any folder; this
 file is just the Django specifics.
 
@@ -28,7 +28,7 @@ code it tests. Add one module Django doesn't ship: a **services layer** for orch
   tests/                     ← test_services.py, test_views.py, …
 ```
 
-A second capability is a second top-level app. Genuinely cross-cutting code (used by 3+ apps) goes in a
+A second capability is a second top-level app. Genuinely cross-cutting code (used by 2+ apps) goes in a
 `shared/` app — never a `core/` or `utils/` junk drawer (ST-005).
 
 ## Naming

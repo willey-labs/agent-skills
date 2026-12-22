@@ -3,7 +3,7 @@
 ## Builds on `common/structure.md`
 
 This file adds only what's specific to Vue 3 / Nuxt 3. The decomposition model — business → feature →
-sub-feature → unit, one job per file, front doors, Rule of Three, no junk drawers — lives in
+sub-feature → unit, one capability per file, front doors, Rule of Three, no junk drawers — lives in
 `common/structure.md`, loaded alongside this. Read that for how to organize the inside of any folder.
 
 ## Outer shell
@@ -28,7 +28,7 @@ architecture is unchanged, but the auto-import folders now sit under `app/` (`ap
   (`shared/ui/`, or the auto-imported `components/`), typically with a project-wide prefix (`App*`, `Base*`).
 - **Composables** — file `use-kebab-case.ts`, export `useCamelCase` (e.g. `use-<thing>.ts` → `use<Thing>`).
 - **Pinia stores** — file `<name>-store.ts`, export `use<Name>Store`.
-- **API calls** — `verb-kebab-case.ts` (`get-<noun>.ts`, `create-<noun>.ts`).
+- **API calls** — `<noun>.ts`, one file per capability holding its get, create and update calls.
 - **Capability folders** — `kebab-case`, plural.
 
 ## Front door
@@ -42,7 +42,7 @@ page layer, not by one capability importing another's internals.
 // <business>/index.ts
 export { default as <Domain>Detail } from './components/<Domain>Detail.vue'
 export { use<Domain> } from './composables/use-<domain>'
-export type { <Domain> } from './types'
+export type { <Domain> } from './api/<domain>'
 ```
 
 ## Vue / Nuxt specifics
@@ -52,7 +52,7 @@ export type { <Domain> } from './types'
   when maintaining an un-migrated Vue 2 codebase. `<script setup>` gives prop/emit type inference and groups
   logic by concern, not by lifecycle hook. Type `defineProps` and `defineEmits`.
 
-- **Composables are the unit of logic reuse** — one per file, name starts with `use`, returns
+- **Composables are the unit of logic reuse** — related ones share a file, each name starts with `use`, returns
   plain reactive primitives (`ref`/`computed`/functions), never a class with internal state. **Inside a
   composable, import everything it uses** (`ref`, `computed`, `watchEffect`, `toValue`, `MaybeRefOrGetter`,
   …) — library code must not lean on Nuxt auto-import. For data fetching, wrap a dedicated library
@@ -62,8 +62,7 @@ export type { <Domain> } from './types'
   ```ts
   // <business>/composables/use-<domain>.ts — explicit imports, no auto-import reliance
   import { ref, watchEffect, toValue, type MaybeRefOrGetter } from 'vue'
-  import { get<Domain> } from '../api/get-<domain>'
-  import type { <Domain> } from '../types'
+  import { get<Domain>, type <Domain> } from '../api/<domain>'
 
   export function use<Domain>(id: MaybeRefOrGetter<string>) {
     const item = ref<<Domain> | null>(null)

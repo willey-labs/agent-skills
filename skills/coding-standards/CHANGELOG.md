@@ -1,5 +1,38 @@
 # Changelog — coding-standards skill
 
+## 6.0.0 — 2026-12-22 — one writer, three reviewers
+
+### Workflow
+- **The main agent writes all code.** The three workers no longer produce code for a write task; they
+  review it once it is finished.
+- **After a write, reviewers see only the changes.** They run when the task changed more than 10 files, used
+  `--thorough`, or the user picked "Multiple agents". The main agent checks each finding, fixes the real ones
+  and reports the rejected ones. One round.
+- **Reviewers run at the same time**, in Review mode too, and leave to the linter what the linter reports.
+- The pipeline starts above 10 files. Fix mode also covers file merges and code repeated across files.
+
+### Rules
+- **ST-008 starts with one file per capability**, holding its types, checks, logic and storage. A split needs
+  a named reason; cutting a small capability into one file per technical step is scatter.
+- Two small variants share a file; the third, or one that needs its own helpers, earns a file per form.
+- **ST-004 shares at the second use** and asks for a search of the project before adding a function, type or
+  constant. Copying is not allowed at any count; code that only looks alike stays apart.
+- ST-007 keeps types in the file they describe; other files import them from there. A separate types file is for
+  circular imports and client/server boundaries, and is never named plain `types`.
+- ST-002 asks for no front door on a folder that holds only one subfolder. `screaming-architecture` drops
+  `types.ts` and requires the capability `index.ts` from the second use case on.
+- The framework references follow: related hooks, composables and server calls share a file, and shared
+  folders take code at two users.
+- `layout:` in `.coding-standards-structure` decides placement; `follows:` supplies the conventions.
+
+### Hooks
+- The rule reminders print on session start, `/clear` and compaction only.
+- `--verify` fails on a wiring written by another version, so an update repairs itself at the next session
+  start or when the skill is invoked. The user restarts once.
+- Once a day the session-start check reads the published version from GitHub and prints a notice when a newer
+  one is out. It installs nothing. `CODING_STANDARDS_NO_UPDATE_CHECK=1` turns it off.
+- `.coding-standards-ignore` accepts a reason after `#` on the same line as a pattern.
+
 ## 5.4.0 — 2026-11-23 — files hold a capability
 
 ### Rules

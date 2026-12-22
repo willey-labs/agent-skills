@@ -47,14 +47,11 @@ STOP_FILES = [
     "judge-comments.py",
 ]
 
-# The health check repairs dead enforcement. `startup` is the verified
-# matcher value for a new session — the case where silently-dead enforcement does the
-# most damage (a whole session of unchecked writes).
+# `clear` and `compact` are included because both drop the reminder from the context.
 SESSION_HEALTH_SCRIPT = "session-health-check.py"
-SESSION_START_MATCHER = "startup"
+SESSION_START_MATCHER = "startup|clear|compact"
 
-# The reminder rides SessionStart for the opening context and UserPromptSubmit for
-# every turn after it, because a rule read once is buried by the time code is written.
+# On UserPromptSubmit this script prints nothing.
 INJECT_SCRIPT = "inject-coding-standards.py"
 SESSION_START_FILES = [SESSION_HEALTH_SCRIPT, INJECT_SCRIPT]
 USER_PROMPT_SUBMIT_FILES = [INJECT_SCRIPT]

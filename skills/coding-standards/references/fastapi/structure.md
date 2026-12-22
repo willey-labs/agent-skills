@@ -3,7 +3,7 @@
 ## Builds on `common/structure.md`
 
 This file adds only what's specific to FastAPI. The decomposition model — business → feature →
-sub-feature → unit, one job per file, front doors, the ST rules — lives in `common/structure.md`, loaded
+sub-feature → unit, one capability per file, front doors, the ST rules — lives in `common/structure.md`, loaded
 alongside this. Read that first; this file is just the FastAPI specifics.
 
 ## Outer shell
@@ -13,8 +13,8 @@ model applies at full height: name the top-level folders by business feature and
 `common/structure.md`. Discipline is the only thing holding the shape together; there is no framework
 convention to lean on, so the ST rules are the whole enforcement.
 
-For a very small app, a feature may start as a single file holding its router, service, and schemas
-together; split it into a folder once it grows past one job per file.
+A feature starts as a single file holding its router, service, and schemas together. Split it into a folder
+when ST-008 gives a reason.
 
 ## Naming
 

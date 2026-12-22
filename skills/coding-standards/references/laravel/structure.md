@@ -6,7 +6,7 @@ Laravel is the one **exception** to "name the top folders by business." Its rout
 broadcasting, and `make:*` generators all expect the stock skeleton (`app/Http/Controllers/`,
 `app/Models/`, `app/Services/`, …). So keep the stock skeleton at the top of `app/` — don't fight it with
 `app/<Business>/`. Apply the business → feature → sub-feature → unit model from `common/structure.md` *inside*
-those stock folders. The rest of `common/` (front door, Rule of Three, no junk drawers, one job per file)
+those stock folders. The rest of `common/` (front door, Rule of Three, no junk drawers, one capability per file)
 applies unchanged.
 
 ## Outer shell
@@ -22,7 +22,7 @@ app/Services/<Business>/                 ← the real domain logic
   <Feature>/                             ← sub-feature, earned (3+ files)
     <Feature>Service.php
     <Action>.php
-    <Forms>/                             ← variants: interface + one file per form
+    <Forms>/                             ← variants: interface + one class per form
 ```
 
 (Laravel 11+ ships only `AppServiceProvider`; middleware, exceptions, and routing live in

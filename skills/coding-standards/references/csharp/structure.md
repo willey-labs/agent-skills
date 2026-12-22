@@ -3,7 +3,7 @@
 ## Builds on `common/structure.md`
 
 This file adds only the C#/.NET specifics. The decomposition model — business → feature →
-sub-feature → unit, one job per file, the front door, Rule of Three, all the ST rules — lives in
+sub-feature → unit, one capability per file, the front door, Rule of Three, all the ST rules — lives in
 `common/structure.md`, loaded alongside this. Read that for how to organize the inside of any folder.
 
 ## Outer shell

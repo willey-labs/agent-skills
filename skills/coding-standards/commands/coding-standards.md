@@ -50,5 +50,5 @@ unavailable in this host — then go inline and say so.
 
 ## Do not
 
-- Don't invoke `AskUserQuestion` if `$ARGUMENTS` already names a task.
-- Don't invoke it more than once per session — once mode is chosen, it stays chosen unless the user says otherwise.
+- Don't ask the mode picker if `$ARGUMENTS` already names a task; the run-mode question still applies.
+- Don't ask either question more than once per session — an answer stays chosen unless the user says otherwise.

@@ -1,20 +1,10 @@
 #!/usr/bin/env python3
-"""SessionStart + UserPromptSubmit hook — inject the coding-standards reminder.
-
-For both events the hook's stdout is added to Claude's context, so this script
-prints the reminder and exits 0. It carries the two rules that enforcement cannot
-recover once they are missed: the comment default, because a write refused at the
-last moment costs a whole turn, and the write-through-tools rule, because a file
-written by shell redirection never reaches a hook at all.
-
-NEVER exits non-zero. A non-zero UserPromptSubmit hook blocks the user's prompt and
-shows stderr instead, so every error path exits 0.
-
-Stdlib only.
-"""
+"""Print the coding-standards reminder on SessionStart only; every path exits 0 because
+a non-zero UserPromptSubmit exit blocks the user's prompt."""
 
 from __future__ import annotations
 
+import json
 import sys
 from pathlib import Path
 
@@ -22,7 +12,7 @@ SKILL_DIR = Path(__file__).parent.parent
 COMMON_REFS = SKILL_DIR / "references" / "common"
 
 REMINDER = f"""\
-[coding-standards] Re-injected each turn so it isn't buried. Applies to CODE you write or edit.
+[coding-standards] Applies to CODE you write or edit.
 
 Comments — the default is NONE (CM-001..CM-007). Say it in the name and the shape of the code.
   - A comment earns its place only by carrying what the code cannot: a constraint, a sharp edge,
@@ -44,7 +34,8 @@ Before writing or reviewing code, read the full rules in:
 
 
 def main() -> int:
-    sys.stdout.write(REMINDER)
+    if json.load(sys.stdin).get("hook_event_name") != "UserPromptSubmit":
+        sys.stdout.write(REMINDER)
     return 0
 
 

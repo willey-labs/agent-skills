@@ -46,7 +46,7 @@ Everything else goes. Flag:
 - narration of the edit or of history (updated to..., was X now Y, used to be...)
 - chat left in the file: text addressed to a person, first-person deliberation,
   alternatives weighed inline, questions left in place, TODO with nothing tracking it
-- length: several lines where one carries the only fact the reader needs, or where
+- length: several sentences where one carries the only fact the reader needs, or where
   the rest argues the author's case to a reviewer
 
 Be strict, and judge line by line. The bar is not "does this contain something
@@ -65,11 +65,11 @@ and arguing that a branch is justified. Keep the fact a reader needs to avoid
 breaking the code; cut the argument for the author's decision.
 
 Verdicts: "delete" (carries nothing the code cannot say), "shorten" (a fact is worth
-keeping — give the one replacement line), "keep" (every line earns its place as
+keeping — give the one replacement sentence), "keep" (every line earns its place as
 written). Judge only the prose you are shown; assume the code is correct.
 
 Reply with JSON only, no prose and no code fence:
-{"findings":[{"id":<block id>,"verdict":"delete|shorten|keep","why":"<one short line>","replacement":"<single comment line, only for shorten>"}]}
+{"findings":[{"id":<block id>,"verdict":"delete|shorten|keep","why":"<one short line>","replacement":"<single comment sentence, only for shorten>"}]}
 Return one entry per block id you were given."""
 
 

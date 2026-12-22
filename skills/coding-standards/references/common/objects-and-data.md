@@ -147,7 +147,7 @@ Each framework's structure file (`nestjs/`, `laravel/`, `csharp/`, `cocos-creato
 
 `any` (TypeScript), `Any` (Python `typing` / Kotlin), `interface{}` or bare `any` (Go), `dynamic` (C#), and `mixed` (PHP) all do the same thing: switch type checking *off* for that value. Every guarantee the type would have given the next reader — what it holds, what you can call on it — is gone, and the bugs the compiler would have caught at build time surface at runtime instead.
 
-These are **banned**, and the write-time hooks hard-block them across every supported language. This is the rule behind the `…is banned` block you'll see at write time.
+These are **banned**. The write-time hooks hard-block them in every supported language except Go, where `any` / `interface{}` raises an advisory. This is the rule behind the `…is banned` block you'll see at write time.
 
 **The fixes, best first:**
 
@@ -160,4 +160,4 @@ These are **banned**, and the write-time hooks hard-block them across every supp
 
 **The same mistake in disguise.** Omitting an annotation so the type silently infers to `any`, or suppressing the error with `// @ts-ignore` / `# type: ignore`, are evasions the regex hooks can't see — but they are the *same* defect. If a value's type is genuinely unknowable, the answer is always `unknown` + narrowing, never a silent `any` and never a suppressed type error.
 
-**Carve-out.** Generated, vendored, and third-party stub code you don't own is out of scope (the skill skips it). For code you *do* own, the write-time hook blocks **every** `any` / `Any` / `interface{}` / `dynamic` / `mixed` — there is **no inline-comment escape**, so a commented `any` still blocks. If a value is genuinely untyped at a third-party boundary, narrow it from `unknown` (the rule's preferred fix). The only way to keep a literal `any` is to isolate that code in a file recorded in `.coding-standards-ignore` *with a reason* — which exempts the whole file — never a silent inline `any`. Reach for `unknown` first regardless.
+**Carve-out.** Generated, vendored, and third-party stub code you don't own is out of scope (the skill skips it). For code you *do* own, the write-time hook blocks **every** `any` / `Any` / `dynamic` / `mixed` outside Go — there is **no inline-comment escape**, so a commented `any` still blocks. If a value is genuinely untyped at a third-party boundary, narrow it from `unknown` (the rule's preferred fix). The only way to keep a literal `any` is to isolate that code in a file recorded in `.coding-standards-ignore` *with a reason* — which exempts the whole file — never a silent inline `any`. Reach for `unknown` first regardless.

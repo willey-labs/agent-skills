@@ -1,24 +1,7 @@
 #!/usr/bin/env python3
-"""writing-standards skill — bootstrap entry point.
-
-Wires two hooks that inject the writing-standards reminder — `SessionStart`
-(at session boot) and `UserPromptSubmit` (every prompt) — into the right
-settings.json (project vs global, auto-detected from the install path). Stdlib
-only; the hook it wires is stdlib only too, so there is no dependency install and
-no venv (unlike coding-standards).
-
-This file stays at the skill root: SKILL.md Step 0 invokes it by this exact path,
-and `_bootstrap/paths` anchors scope detection on this file's location. The work
-lives in `_bootstrap/` (paths, scope, settings) — one responsibility each.
-
-Idempotent: re-running replaces our entries with the current ones and leaves
-unrelated hooks alone. Safe to run repeatedly.
-
-Flags:
-  --verify   Fast read-only check (SKILL.md Step 0 runs this first): exit 0 if both
-             hooks are already wired for this scope and the hook script exists on
-             disk; non-zero if a full run is needed. Wires nothing.
-"""
+"""Wire the writing-standards hooks idempotently (`--verify`: read-only, exit 0 if
+already wired); stays at the skill root because SKILL.md invokes this path and scope
+detection anchors on it."""
 
 from __future__ import annotations
 
@@ -32,9 +15,9 @@ from _bootstrap.settings import (
     INJECT_SCRIPT,
     build_session_start_entry,
     build_userprompt_entry,
-    is_our_entry,
     load_settings,
     merge_entry,
+    wiring_state,
     write_settings,
 )
 
@@ -51,16 +34,8 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     return parser.parse_args(argv)
 
 
-def _section_has_ours(settings: dict, section: str) -> bool:
-    hooks_section = settings.get("hooks") if isinstance(settings, dict) else None
-    entries = hooks_section.get(section) if isinstance(hooks_section, dict) else None
-    if not isinstance(entries, list):
-        return False
-    return any(isinstance(entry, dict) and is_our_entry(entry) for entry in entries)
-
-
 def verify_already_set_up() -> int:
-    """0 only if both hooks are wired for this scope AND the hook script exists on
+    """0 only if this version's hooks are wired for this scope AND the hook script exists on
     disk (a moved/renamed skill dir leaves wiring intact but the command would exit
     127 — read that as not-ready so a real run rebuilds it). Read-only."""
     if not (HOOKS_DIR / INJECT_SCRIPT).exists():
@@ -70,9 +45,14 @@ def verify_already_set_up() -> int:
         settings = load_settings(settings_path)
     except SystemExit:
         return 1
-    if _section_has_ours(settings, "SessionStart") and _section_has_ours(settings, "UserPromptSubmit"):
+    state = wiring_state(settings, scope)
+    if state == "current":
         print(f"writing-standards: already wired ({scope}) — no bootstrap needed.")
         return 0
+    if state == "outdated":
+        print(f"writing-standards: outdated — the wiring is from another version ({scope}).")
+    else:
+        print(f"writing-standards: not installed ({scope}).")
     return 1
 
 

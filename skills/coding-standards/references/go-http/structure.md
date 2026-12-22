@@ -3,8 +3,8 @@
 ## Builds on `common/structure.md`
 
 This file adds only what's specific to Go HTTP services (Gin, Echo, Fiber, chi, gorilla/mux, or plain
-`net/http`). The decomposition model — business → feature → sub-feature → unit, one job per file, variants
-as one-interface-per-form, all the ST rules — lives in `common/structure.md`, loaded alongside this. Go's
+`net/http`). The decomposition model — business → feature → sub-feature → unit, one capability per file,
+all the ST rules — lives in `common/structure.md`, loaded alongside this. Go's
 idioms line up with it: `internal/` enforces cross-tree visibility at compile time (ST-003), and a
 package's exported identifiers are its front door (ST-002). Read that first.
 
@@ -16,8 +16,8 @@ Two top folders are yours to fill:
   config, wire dependencies, start the server. It reads as a manifest of features, not as logic.
 - `internal/` — one package per feature (`internal/<feature>/`, `internal/<other-feature>/`). Each feature owns its
   handlers, service, persistence, and types together. The package **name** is the capability noun, matching
-  the folder (`internal/<feature>/` → `package <feature>`); that is ST-001 in Go form. Shared infrastructure that
-  three or more features use rises to `internal/platform/<thing>/` (the lowest covering level, ST-004).
+  the folder (`internal/<feature>/` → `package <feature>`); that is ST-001 in Go form. Code that
+  two or more features use rises to `internal/platform/<thing>/` (the lowest covering level, ST-004).
 
 `internal/` is special: a package under it can only be imported by code in the same module rooted at the
 parent of `internal/`. That is **compile-time** privacy, not convention. Nest it again
@@ -27,7 +27,8 @@ for code meant to be imported by *other* modules — most services never need it
 
 ## Naming
 
-- **Files** — `snake_case.go`, named by capability (`<capability>.go`, `service.go`). Tests are
+- **Files** — `snake_case.go`, named by capability (`<capability>.go`). A small feature is one file holding its
+  handlers, service, queries and errors. Tests are
   `<source>_test.go`, co-located.
 - **Packages** — short, lowercase, no underscores; the capability noun (`<feature>`).
 - **Avoid stuttering**: `<feature>.<Entity>` is idiomatic, but `<feature>.<Entity>Service` stutters — the
@@ -48,7 +49,7 @@ preferably on a consumer-defined interface, see below), never on internals.
   response. No SQL and no branching on business state inside a handler — push any business check down into
   the service.
 
-- **Errors are values; never swallow.** Define **sentinel errors per feature** (`errors.go`) for
+- **Errors are values; never swallow.** Define **sentinel errors per feature** for
   the failures callers branch on. **Wrap raw infrastructure errors at the boundary** with
   `fmt.Errorf("scope: %w", err)` so the cause is preserved and `pgx.ErrNoRows` / `sql.ErrNoRows` never bubble
   out of the repository. **Translate error → HTTP status INSIDE the feature package**, calling a generic
@@ -75,6 +76,6 @@ preferably on a consumer-defined interface, see below), never on internals.
   list of module constructors. Reach for code-gen wiring only when manual wiring genuinely hurts.
 
 - **Database access.** Whatever the tool (`database/sql`, `sqlx`, `sqlc`, `pgx`, an ORM), the
-  feature's **repository file owns all of its SQL** — service code never queries the DB directly. Migrations
+  feature's **repository type owns all of its SQL** — service code never queries the DB directly. Migrations
   live in `migrations/`, are run by a migration tool at deploy time (not on startup, outside tiny projects),
   and are append-only — never edit a merged migration.

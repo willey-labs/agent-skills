@@ -1,5 +1,5 @@
 {
-  "_comment": "Reference only — bootstrap.py wires this for you (and picks the right interpreter + scope). Paste into ~/.claude/settings.json or .claude/settings.json if wiring by hand; merge into existing hooks.PreToolUse / hooks.SessionStart rather than replacing them. Replace ${CLAUDE_PROJECT_DIR}/.claude with the absolute path to the skill dir on a global install. The PreToolUse list must match hooks/_bootstrap/settings.py HOOK_FILES exactly (a test asserts this).",
+  "_comment": "Reference only — bootstrap.py wires this for you (and picks the right interpreter + scope). Paste into ~/.claude/settings.json or .claude/settings.json if wiring by hand; merge into existing hooks.PreToolUse / hooks.SessionStart rather than replacing them. Replace ${CLAUDE_PROJECT_DIR}/.claude with the absolute path to the skill dir on a global install. The PreToolUse list must match _bootstrap/hook_registry.py HOOK_FILES exactly (a test asserts this).",
   "hooks": {
     "PreToolUse": [
       {
@@ -38,7 +38,7 @@
     ],
     "SessionStart": [
       {
-        "matcher": "startup",
+        "matcher": "startup|clear|compact",
         "hooks": [
           { "type": "command", "command": "python3 \"${CLAUDE_PROJECT_DIR}/.claude/skills/coding-standards/hooks/session-health-check.py\"" },
           { "type": "command", "command": "python3 \"${CLAUDE_PROJECT_DIR}/.claude/skills/coding-standards/hooks/inject-coding-standards.py\"" }

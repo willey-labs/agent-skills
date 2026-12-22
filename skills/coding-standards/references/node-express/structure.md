@@ -3,7 +3,7 @@
 ## Builds on `common/structure.md`
 
 This file adds only what's specific to plain Node backends on Express or Fastify (not NestJS). The
-decomposition model — business → feature → sub-feature → unit, one job per file, front doors, Rule of
+decomposition model — business → feature → sub-feature → unit, one capability per file, front doors, Rule of
 Three, no junk drawers — lives in `common/structure.md`, loaded alongside this. Read that first; below is
 just the Node specifics.
 
@@ -17,16 +17,17 @@ a composition file that mounts every feature's router plus shared middleware.
 Because no framework enforces the shape, discipline is the only thing holding it together. The trap is a
 top-level `routes/` (or `services/`, `repositories/`) folder that collects every feature's like-typed
 files — that spreads one feature across four folders and is package-by-layer. Keep each feature's route,
-service, repository, schema, and types together in its one folder.
+service, repository, schema, and types together: in one file while the feature is small, in its one folder
+once it splits (ST-008).
 
 ## Naming
 
-- **Files** — `kebab-case`. Logic is named by capability (`<capability>.ts`), one file per capability;
-  server calls and schemas are `<verb>-<noun>.ts`.
+- **Files** — `kebab-case`, named by capability (`<capability>.ts`), one file per capability.
 - **Types, classes, error classes** — `PascalCase`.
 - **Exported router** — `camelCase` + `Router` suffix (`<feature>Router`); **exported service** —
   `camelCase` (`<feature>Service`).
-- **Co-located** — `<name>.test.ts`, `<name>.types.ts`, beside what they describe.
+- **Co-located** — `<name>.test.ts`, beside what it describes; types stay in the file they belong to
+  (ST-007).
 
 ## Front door
 
@@ -43,6 +44,9 @@ composition file is the one place every feature's router is mounted.
 
 ## Express / Fastify specifics
 
+Route, service and repository below are layers of *functions*. A small feature keeps all three in
+`<feature>.ts`; the boundaries between the functions still hold.
+
 - **Routes are thin; services own the use cases.** A route maps the HTTP path to a handler that
   validates input and delegates to a service — no business rules, no calculations, no DB access in the
   route. If a handler runs past a few lines, the body belongs in a service.
@@ -52,8 +56,8 @@ composition file is the one place every feature's router is mounted.
   persists per aggregate (not per table) and holds no business rules. A route calling the database
   directly means both layers are missing.
 
-- **Validate at the boundary.** Express and Fastify give you no validation. Define a schema in
-  `<feature>.schema.ts` with a validator of your choice, infer (or declare) the TypeScript type from it so
+- **Validate at the boundary.** Express and Fastify give you no validation. Define a schema
+  beside the service with a validator of your choice, infer (or declare) the TypeScript type from it so
   route, service, and repository agree on the shape, and validate **before** calling the service. No
   service method ever accepts raw `req.body` or `unknown`.
 

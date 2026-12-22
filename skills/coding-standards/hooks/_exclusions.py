@@ -356,7 +356,7 @@ def load_user_ignore_patterns(project_root: Path | None) -> tuple[str, ...]:
     """Load patterns from `.coding-standards-ignore` at the project root.
 
     Returns empty tuple if no such file exists or project_root is None.
-    Lines starting with `#` and blank lines are ignored.
+    Blank lines, comment lines and a trailing `# reason: ...` are ignored.
     """
     if project_root is None:
         return ()
@@ -369,10 +369,9 @@ def load_user_ignore_patterns(project_root: Path | None) -> tuple[str, ...]:
         return ()
     patterns = []
     for line in lines:
-        line = line.strip()
-        if not line or line.startswith("#"):
-            continue
-        patterns.append(line)
+        pattern = line.split("#", 1)[0].strip()
+        if pattern:
+            patterns.append(pattern)
     return tuple(patterns)
 
 

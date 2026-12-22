@@ -42,13 +42,13 @@ header:      "Run mode"
 multiSelect: false
 options:
   - label:       "Multiple agents (thorough)"
-    description: "I spawn three specialist sub-agents in sequence — Worker 1
-                  Structure → Worker 2 Code quality → Worker 3 Failure handling —
-                  then write the final result. Best for a new feature, multi-file
-                  work, or a full review."
+    description: "Three reviewers check the code at the same time: structure,
+                  code quality, failure handling. When writing, I write
+                  everything first, they review only my changes, and I fix
+                  what they find. Best for more than 10 files."
   - label:       "Single agent (fast)"
-    description: "I do the whole task myself in one pass. Best for a single file,
-                  a small refactor, or a quick change."
+    description: "I do the whole task myself and check it against the rules,
+                  with no separate reviewers. Best for work of up to 10 files."
 ```
 
 Both questions are asked at most once per session — the answer sticks. The ask-once rules and the

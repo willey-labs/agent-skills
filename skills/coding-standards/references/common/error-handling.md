@@ -93,11 +93,11 @@ pub async fn withdraw(account_id: AccountId, amount: Money) -> Result<(), Transa
 func Withdraw(ctx context.Context, accountID AccountID, amount Money) error {
     account, err := db.FetchAccount(ctx, accountID)
     if err != nil {
-        return fmt.Errorf("withdraw: %w", ErrTransactionFailed)
+        return fmt.Errorf("withdraw: %w: %w", ErrTransactionFailed, err)
     }
     account.Balance -= amount
     if err := db.Save(ctx, account); err != nil {
-        return fmt.Errorf("withdraw: %w", ErrTransactionFailed)
+        return fmt.Errorf("withdraw: %w: %w", ErrTransactionFailed, err)
     }
     return nil
 }

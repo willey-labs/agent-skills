@@ -39,10 +39,10 @@ When you need to add a new variant of behavior, you should be able to do it by a
 / `mode` string, **or** 2+ sibling types named `XHandler` / `XStrategy` /
 `XProvider`. That is a Strategy. Define one abstraction; each variant implements it
 (this rule + DP-003 LSP + DP-005 DIP); callers depend on the abstraction; adding a
-variant adds a file and edits nothing. If the variants don't all share every method,
+variant adds one implementation and leaves the others alone. ST-008 says when variants share a file. If the variants don't all share every method,
 split the abstraction into capability/role interfaces (DP-004 ISP). This is the
-behavioral companion to ST-008: ST-008 splits *responsibilities* into sibling units;
-DP-002 splits *variants* behind one interface.
+behavioral companion to ST-008: ST-008 decides which *capabilities* share a file;
+DP-002 puts *variants* behind one interface.
 
 ---
 
@@ -122,6 +122,7 @@ Already covered at the function level in `functions.md` (FN-011). Repeated here 
 - **Type shapes** — a `User` type belongs in one place. Don't redefine it in the frontend and the backend; share or generate it.
 - **Configuration** — a single source of truth for environment values. Not three `.env` files with slightly different copies.
 - **Component structures** — if you find yourself copying a pattern (e.g. a list with empty state + loading + error), extract the pattern.
+- **Existing code** — search the project before adding a function; the second use of a piece of logic shares it instead of copying it (ST-004).
 - **Parallel feature families** — the most expensive DRY breach: N sibling features each reimplementing
   the same pipeline (same stream loop, options builder, response shaper) instead of building on one
   shared module. The shared part rises to their lowest common parent (ST-004); each feature keeps only

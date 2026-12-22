@@ -31,7 +31,7 @@ A milestone-driven fix run (`orchestrator-pipeline.md` → Fix mode) persists it
 - [ ] F003 — src/auth/token.ts — DP-007 — **deferred (OPEN BREACH): refresh logic duplicated in billing/; shared home needs a cross-team decision**
 
 ## M3 — src/billing (8 findings) — in_progress
-- [ ] F015 — src/billing/invoice.ts:77 — NM-003 — rename Hungarian prefix
+- [ ] F015 — src/billing/invoice.ts:77 — NM-006 — rename Hungarian prefix
 
 ## M4 — src/payments (4 findings) — pending
 - [ ] F021 — src/payments/checkout.ts:12 — FN-002 — extract function
